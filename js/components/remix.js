@@ -26,7 +26,7 @@ export class RemixComponent {
     this.compileScadWithWorker = compileScadWithWorker;
     this.onOpenInStudio = onOpenInStudio;
     this.onOpenSettings = onOpenSettings;
-    this.downloadBlob = downloadBlob;
+    this.downloadBlob = downloadBlob || ((blob, filename) => storageService.triggerBlobDownload(blob, filename));
     this.showToast = showToast;
 
     this.parsedMesh = null;

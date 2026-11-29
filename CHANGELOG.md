@@ -5,6 +5,14 @@ Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/)
 
 ---
 
+## [v1.7.1] - 2026-11-29
+
+### Fixed
+- **Download STEP / STL / 3MF / SCAD nel modulo Remix (`js/app.js`, `js/components/remix.js`):**
+  - Risolto l'errore `this.downloadBlob is not a function` collegando correttamente `storageService.triggerBlobDownload(blob, filename)` al callback `downloadBlob` di `RemixComponent` (con fallback integrato anche dentro `RemixComponent`).
+
+---
+
 ## [v1.7.0] - 2026-11-29
 
 ### Added

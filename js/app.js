@@ -12,7 +12,7 @@ import { WizardComponent } from './components/wizard.js';
 import { SettingsComponent } from './components/settings.js';
 import { RemixComponent } from './components/remix.js';
 
-export const APP_VERSION = 'v1.7.0';
+export const APP_VERSION = 'v1.7.1';
 
 class Board2CADApp {
   constructor() {
@@ -76,7 +76,7 @@ class Board2CADApp {
       compileScadWithWorker: (scadCode, overrides) => this.compileScad(scadCode, overrides),
       onOpenInStudio: (remixModelData) => this.handleNewWizardModel(remixModelData, true),
       onOpenSettings: () => this.settings.open(),
-      downloadBlob: (blob, filename) => this.downloadBlob(blob, filename),
+      downloadBlob: (blob, filename) => storageService.triggerBlobDownload(blob, filename),
       showToast: (msg, type) => this.showToast(msg, type)
     });
 
