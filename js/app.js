@@ -10,8 +10,9 @@ import { Viewer3D } from './components/viewer3d.js';
 import { GalleryComponent } from './components/gallery.js';
 import { WizardComponent } from './components/wizard.js';
 import { SettingsComponent } from './components/settings.js';
+import { RemixComponent } from './components/remix.js';
 
-export const APP_VERSION = 'v1.6.0';
+export const APP_VERSION = 'v1.7.0';
 
 class Board2CADApp {
   constructor() {
@@ -25,6 +26,7 @@ class Board2CADApp {
     this.viewer3d = null;
     this.gallery = null;
     this.wizard = null;
+    this.remix = null;
     this.settings = null;
   }
 
@@ -66,6 +68,15 @@ class Board2CADApp {
       onModelGenerated: (modelData, switchToStudio) => this.handleNewWizardModel(modelData, switchToStudio),
       onPrepareDraftFromPrompt: (draftInfo) => this.prepareDraftModelForStudio(draftInfo),
       onOpenSettings: () => this.settings.open(),
+      showToast: (msg, type) => this.showToast(msg, type)
+    });
+
+    // 5b. Inizializza il modulo Mesh-to-CAD / Remix & Convert (STL/3MF -> STEP & OpenSCAD)
+    this.remix = new RemixComponent({
+      compileScadWithWorker: (scadCode, overrides) => this.compileScad(scadCode, overrides),
+      onOpenInStudio: (remixModelData) => this.handleNewWizardModel(remixModelData, true),
+      onOpenSettings: () => this.settings.open(),
+      downloadBlob: (blob, filename) => this.downloadBlob(blob, filename),
       showToast: (msg, type) => this.showToast(msg, type)
     });
 
@@ -1329,7 +1340,8 @@ class Board2CADApp {
     const views = {
       gallery: document.getElementById('view-gallery'),
       wizard: document.getElementById('view-wizard'),
-      studio: document.getElementById('view-studio')
+      studio: document.getElementById('view-studio'),
+      remix: document.getElementById('view-remix')
     };
 
     for (const [k, el] of Object.entries(views)) {
@@ -1345,6 +1357,11 @@ class Board2CADApp {
 
     if (viewName === 'studio' && this.viewer3d) {
       setTimeout(() => this.viewer3d.onResize(), 50);
+    } else if (viewName === 'remix' && this.remix) {
+      setTimeout(() => {
+        this.remix.origViewer?.onResize();
+        this.remix.remixViewer?.onResize();
+      }, 50);
     }
 
     window.scrollTo({ top: 0, behavior: 'smooth' });

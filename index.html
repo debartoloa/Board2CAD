@@ -23,9 +23,9 @@
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 
   <!-- Stylesheets (Vanilla CSS3) -->
-  <link rel="stylesheet" href="./css/variables.css?v=1.6.0">
-  <link rel="stylesheet" href="./css/main.css?v=1.6.0">
-  <link rel="stylesheet" href="./css/viewer.css?v=1.6.0">
+  <link rel="stylesheet" href="./css/variables.css?v=1.7.0">
+  <link rel="stylesheet" href="./css/main.css?v=1.7.0">
+  <link rel="stylesheet" href="./css/viewer.css?v=1.7.0">
 
   <!-- ES Module Import Map (Zero Build Step) -->
   <script type="importmap">
@@ -57,7 +57,7 @@
           <div class="brand-titles">
             <div class="brand-name-row">
               <span class="brand-name">Board2CAD</span>
-              <span class="version-badge" id="app-version-badge">v1.6.0</span>
+              <span class="version-badge" id="app-version-badge">v1.7.0</span>
             </div>
             <span class="brand-subtitle">PCB 3D Parametric Studio · OpenSCAD &amp; 3MF</span>
           </div>
@@ -76,6 +76,10 @@
           <button type="button" class="nav-pill" data-nav="studio">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
             <span>Studio 3D &amp; .SCAD</span>
+          </button>
+          <button type="button" class="nav-pill" data-nav="remix">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+            <span>Remix &amp; Convert</span>
           </button>
         </nav>
 
@@ -524,6 +528,166 @@
         </div>
       </section>
 
+      <!-- ================================================================
+           VIEW 4: REMIX & CONVERT (STL / 3MF -> STEP AP214 & OPENSCAD)
+           ================================================================ -->
+      <section class="view-section" id="view-remix" aria-labelledby="remix-heading" hidden>
+        <div class="section-header">
+          <div>
+            <span class="section-eyebrow">MESH-TO-CAD REVERSE ENGINEERING · STL / 3MF → STEP AP214 &amp; OPENSCAD</span>
+            <h2 id="remix-heading">Remix &amp; Convert (STL / 3MF)</h2>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="remix-reset-btn">Ricomincia Remix</button>
+        </div>
+
+        <!-- 4-Stage Progress Stepper -->
+        <ol class="wizard-stepper" id="remix-stepper" aria-label="Fasi pipeline Remix & Convert">
+          <li class="step-item active" data-step="1">
+            <span class="step-num">1</span>
+            <div class="step-info">
+              <strong>Parsing Mesh</strong>
+              <span>STL / 3MF &amp; Corpi</span>
+            </div>
+          </li>
+          <li class="step-item" data-step="2">
+            <span class="step-num">2</span>
+            <div class="step-info">
+              <strong>Feature &amp; Fori</strong>
+              <span>Piani, cilindri, 4 viste</span>
+            </div>
+          </li>
+          <li class="step-item" data-step="3">
+            <span class="step-num">3</span>
+            <div class="step-info">
+              <strong>STEP / AI Remix</strong>
+              <span>B-Rep o .SCAD</span>
+            </div>
+          </li>
+          <li class="step-item" data-step="4">
+            <span class="step-num">4</span>
+            <div class="step-info">
+              <strong>Compilazione WASM</strong>
+              <span>Anteprima 3D affiancata</span>
+            </div>
+          </li>
+        </ol>
+
+        <div class="wizard-status-banner" id="remix-status-banner" role="status" aria-live="assertive" hidden></div>
+        <div class="remix-diagnostics-box" id="remix-diagnostics-box" hidden></div>
+
+        <div class="wizard-grid-2col">
+          <!-- Left: Upload, Feature Extraction & Locked Constraints -->
+          <div class="card">
+            <h3 class="card-title">1. Carica Mesh (.STL / .3MF) &amp; Feature Estratte</h3>
+            <p class="card-desc">Supporta STL (ASCII/Binary) e 3MF multicolore. Estrae piani coplanari, fori cilindrici, raccordi e 4 viste ortografiche/isometriche.</p>
+
+            <label class="upload-dropzone" id="remix-dropzone" for="remix-file-input">
+              <input type="file" id="remix-file-input" accept=".stl,.3mf" hidden>
+              <div class="dropzone-icon">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+              </div>
+              <strong>Tocca o trascina un file .STL o .3MF qui</strong>
+              <span>Analisi client-side 100% locale (topologia, fori e colori 3MF)</span>
+            </label>
+
+            <div class="remix-summary-grid" id="remix-summary-grid" hidden></div>
+            <div class="remix-projections-grid" id="remix-projections-grid" hidden></div>
+
+            <div class="remix-constraints-wrap">
+              <h4 class="remix-subhead">Quote &amp; Fori Rilevati (Seleziona cosa bloccare nel Remix AI)</h4>
+              <div class="remix-constraints-list" id="remix-constraints-list" hidden></div>
+            </div>
+          </div>
+
+          <!-- Right: Pipeline A (STEP AP214) & Pipeline B (AI OpenSCAD Remix) -->
+          <div class="card">
+            <h3 class="card-title">2. Esportazione STEP B-Rep &amp; Remix OpenSCAD</h3>
+
+            <div class="remix-pipeline-block">
+              <h4 class="remix-subhead">Pipeline A — Esportazione Diretta STEP AP214 (.step)</h4>
+              <p class="card-desc">Converte la mesh in solido B-Rep <code>MANIFOLD_SOLID_BREP</code> con <code>PLANE</code>, <code>CYLINDRICAL_SURFACE</code>, <code>CIRCLE</code> e colori/nomi 3MF per Fusion 360 / FreeCAD.</p>
+              <button type="button" class="btn btn-secondary btn-block" id="remix-export-step-btn" disabled>
+                <span>📐 Esporta .STEP (AP214 B-Rep)</span>
+              </button>
+              <div class="remix-step-stats" id="remix-step-stats" hidden></div>
+            </div>
+
+            <div class="remix-pipeline-block" style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-subtle);">
+              <h4 class="remix-subhead">Pipeline B — Ricostruzione AI in OpenSCAD Parametrico (.scad)</h4>
+              <div class="form-group">
+                <label for="remix-instructions-input">Istruzioni Remix in Linguaggio Naturale</label>
+                <textarea id="remix-instructions-input" rows="4" placeholder="es. Aumenta lo spessore delle pareti esterne a 2.8 mm, aggiungi un raccordo da 2 mm sugli spigoli interni, rendi regolabile il diametro dei fori M3 con slider Customizer..."></textarea>
+              </div>
+              <div class="wizard-actions" style="flex-direction: column; gap: 8px;">
+                <button type="button" class="btn btn-primary btn-block" id="remix-generate-scad-btn" disabled>
+                  <span>⚡ Genera &amp; Compila Remix .SCAD</span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-block" id="remix-copy-prompt-btn" disabled>
+                  <span>📋 Copia Prompt Remix per Chat AI (Zero-API)</span>
+                </button>
+              </div>
+
+              <div class="remix-output-actions" id="remix-output-actions" hidden>
+                <button type="button" class="btn btn-outline btn-sm" id="remix-dl-scad-btn">Scarica .SCAD</button>
+                <button type="button" class="btn btn-outline btn-sm" id="remix-dl-stl-btn">Scarica .STL</button>
+                <button type="button" class="btn btn-outline btn-sm" id="remix-dl-3mf-btn">Scarica .3MF</button>
+                <button type="button" class="btn btn-primary btn-sm" id="remix-open-studio-btn">Apri nello Studio 3D →</button>
+              </div>
+
+              <div class="form-group" style="margin-top: 10px;">
+                <label for="remix-scad-preview">Codice OpenSCAD Generato (Customizer Ready)</label>
+                <textarea id="remix-scad-preview" class="scad-textarea" style="min-height: 150px; font-size: 12px;" readonly placeholder="// Lo script OpenSCAD parametrico generato apparirà qui..."></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Side-by-Side 3D Comparison (Original vs Remix) -->
+        <div class="remix-compare-grid">
+          <div class="card remix-viewer-card">
+            <div class="remix-viewer-head">
+              <strong>Originale (STL / 3MF)</strong>
+              <div class="camera-presets">
+                <button type="button" class="vp-btn" data-remix-cam-orig="iso">Iso</button>
+                <button type="button" class="vp-btn" data-remix-cam-orig="top">Top</button>
+                <button type="button" class="vp-btn" data-remix-cam-orig="front">Front</button>
+              </div>
+            </div>
+            <div class="viewer-stage remix-viewer-stage" id="remix-orig-stage">
+              <div class="viewer-fallback" id="remix-orig-fallback" hidden>
+                <img id="remix-orig-fallback-img" alt="Anteprima mesh originale">
+              </div>
+              <div class="viewer-hud">
+                <div class="hud-stats" id="remix-orig-hud">Carica un file .STL o .3MF</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card remix-viewer-card">
+            <div class="remix-viewer-head">
+              <strong>Remix Parametrico (.SCAD → WASM)</strong>
+              <div class="camera-presets">
+                <button type="button" class="vp-btn" data-remix-cam-new="iso">Iso</button>
+                <button type="button" class="vp-btn" data-remix-cam-new="top">Top</button>
+                <button type="button" class="vp-btn" data-remix-cam-new="front">Front</button>
+              </div>
+            </div>
+            <div class="viewer-stage remix-viewer-stage" id="remix-new-stage">
+              <div class="viewer-fallback" id="remix-new-fallback" hidden>
+                <img id="remix-new-fallback-img" alt="Anteprima remix OpenSCAD">
+              </div>
+              <div class="viewer-hud">
+                <div class="hud-stats" id="remix-new-hud">In attesa di generazione Remix .SCAD</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
     </main>
 
     <!-- Fixed Bottom Navigation Bar (Mobile-First, iOS Standalone Safe) -->
@@ -539,6 +703,10 @@
       <button type="button" class="bottom-nav-item" data-nav="studio">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
         <span>Studio 3D</span>
+      </button>
+      <button type="button" class="bottom-nav-item" data-nav="remix">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        <span>Remix</span>
       </button>
       <button type="button" class="bottom-nav-item" id="mobile-settings-btn">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -635,6 +803,6 @@
   </div>
 
   <!-- Main Application Entry Point (Vanilla ES6 Module) -->
-  <script type="module" src="./js/app.js?v=1.6.0"></script>
+  <script type="module" src="./js/app.js?v=1.7.0"></script>
 </body>
 </html>

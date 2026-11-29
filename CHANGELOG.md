@@ -5,6 +5,23 @@ Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/)
 
 ---
 
+## [v1.7.0] - 2026-11-29
+
+### Added
+- **Nuova Tab "Remix & Convert (STL / 3MF)" (`index.html`, `css/main.css`, `js/components/remix.js`):**
+  - Interfaccia dedicata con stepper a 4 fasi (*Parsing Mesh → Feature & Fori → STEP / AI Remix → Compilazione WASM*), banner di stato persistenti e diagnostica automatica (avvisi per mesh non-manifold e soglia > 15.000 triangoli organici).
+  - Anteprima 3D affiancata (**Originale STL/3MF vs Remix Parametrico .SCAD**) con controlli camera indipendenti (`Iso`, `Top`, `Front`) e apertura diretta nello Studio 3D.
+- **Parser Mesh Client-Side (`js/services/meshParserService.js`):**
+  - Parsing `.stl` (ASCII e Binary con vertex welding) e `.3mf` (estrazione `3D/3dmodel.model` via `JSZip`, `<basematerials>` RGB e separazione in componenti connessi) con calcolo di bounding box, volume, superficie e stato manifold/watertight.
+- **Motore Estrazione Feature Geometriche (`js/services/geometryFeatureExtractor.js`):**
+  - Clustering delle facce planari coplanari, estrazione contorni esterni e loop interni, rilevamento fori cilindrici (`X`, `Y`, `Z`, passante vs cieco, diametro, profondità), stima raggio raccordi e rendering offscreen 4-viste (`Top`, `Front`, `Right`, `Iso`).
+- **Esportatore STEP AP214 B-Rep (`js/services/stepBrepExporter.js`):**
+  - Generatore ISO 10303-21 (`AUTOMOTIVE_DESIGN`) puro JavaScript che ricostruisce `MANIFOLD_SOLID_BREP` + `CLOSED_SHELL` con `PLANE`, `CYLINDRICAL_SURFACE`, `CIRCLE`, `LINE` e colori/nomi (`COLOUR_RGB` + `STYLED_ITEM`), esportando `<nome>_converted.step` per Fusion 360 / FreeCAD.
+- **Prompt Builder Remix OpenSCAD (`js/services/scadRemixPromptBuilder.js`):**
+  - Pannello interattivo con checkbox **"Blocca quota / Non modificare"** su ingombri e fori rilevati, istruzioni in linguaggio naturale, divieto assoluto di `polyhedron()` grezzi e variabili **OpenSCAD / MakerWorld Customizer** (`/* [Dimensioni Principali] */`, `/* [Rinforzi e Tolleranze] */`, `/* [Quote Bloccate] */`), compilate subito dal Web Worker WASM.
+
+---
+
 ## [v1.6.0] - 2026-11-24
 
 ### Added

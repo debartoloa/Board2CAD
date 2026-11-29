@@ -1114,3 +1114,189 @@ body {
     bottom: 24px;
   }
 }
+
+
+/* ==========================================================================
+   Mesh-to-CAD / Remix & Convert View
+   ========================================================================== */
+.remix-diagnostics-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.remix-diag-item {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fde68a;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.remix-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.remix-stat-card {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.remix-stat-card span {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.remix-stat-card strong {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.remix-bodies-row {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.remix-body-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.78rem;
+}
+
+.remix-body-chip .color-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.remix-projections-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.remix-proj-card {
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: #0f172a;
+}
+
+.remix-proj-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.remix-subhead {
+  margin: 14px 0 8px;
+  font-size: 0.92rem;
+  color: var(--accent-cyan);
+}
+
+.remix-constraints-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.remix-constraint-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.remix-constraint-item input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.remix-constraint-item span {
+  flex: 1;
+}
+
+.remix-constraint-item .lock-tag {
+  font-size: 0.72rem;
+  color: var(--accent-emerald);
+  white-space: nowrap;
+}
+
+.remix-step-stats {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.82rem;
+  color: #a7f3d0;
+}
+
+.remix-output-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.remix-compare-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.remix-viewer-card {
+  padding: 12px;
+}
+
+.remix-viewer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.remix-viewer-stage {
+  height: 340px;
+  min-height: 300px;
+}
+
+@media (min-width: 960px) {
+  .remix-compare-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
