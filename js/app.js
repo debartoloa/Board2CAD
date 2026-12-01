@@ -11,8 +11,11 @@ import { GalleryComponent } from './components/gallery.js';
 import { WizardComponent } from './components/wizard.js';
 import { SettingsComponent } from './components/settings.js';
 import { RemixComponent } from './components/remix.js';
+import { meshParserService } from './services/meshParserService.js';
+import { geometryFeatureExtractor } from './services/geometryFeatureExtractor.js';
+import { stepBrepExporter } from './services/stepBrepExporter.js';
 
-export const APP_VERSION = 'v1.7.1';
+export const APP_VERSION = 'v1.7.2';
 
 class Board2CADApp {
   constructor() {
@@ -1245,6 +1248,37 @@ class Board2CADApp {
         `${this.activeModel.slug || 'model'}.stl`
       );
       this.showToast('File .STL scaricato (pronto per Fusion 360).', 'success');
+    });
+
+    document.getElementById('btn-download-step')?.addEventListener('click', async () => {
+      if (!this.activeModel?.stlBuffer) return;
+      const btn = document.getElementById('btn-download-step');
+      const origHtml = btn?.innerHTML;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Conversione STEP...';
+      }
+      try {
+        const slug = this.activeModel.slug || 'model';
+        const parsed = await meshParserService.parseBuffer(this.activeModel.stlBuffer, `${slug}.stl`);
+        const features = geometryFeatureExtractor.extractFeatures(parsed);
+        const stepRes = stepBrepExporter.exportToStep(parsed, features, { baseName: slug });
+        storageService.triggerBlobDownload(
+          new Blob([stepRes.stepText], { type: 'application/step;charset=utf-8' }),
+          stepRes.fileName
+        );
+        this.showToast(
+          `File "${stepRes.fileName}" generato senza AI (${stepRes.stats.analyticPlanes} piani, ${stepRes.stats.cylindricalSurfaces} cilindri)!`,
+          'success'
+        );
+      } catch (err) {
+        this.showToast(`Errore conversione STL → STEP: ${err.message}`, 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          if (origHtml) btn.innerHTML = origHtml;
+        }
+      }
     });
 
     document.getElementById('btn-download-3mf')?.addEventListener('click', () => {

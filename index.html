@@ -23,9 +23,9 @@
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 
   <!-- Stylesheets (Vanilla CSS3) -->
-  <link rel="stylesheet" href="./css/variables.css?v=1.7.1">
-  <link rel="stylesheet" href="./css/main.css?v=1.7.1">
-  <link rel="stylesheet" href="./css/viewer.css?v=1.7.1">
+  <link rel="stylesheet" href="./css/variables.css?v=1.7.2">
+  <link rel="stylesheet" href="./css/main.css?v=1.7.2">
+  <link rel="stylesheet" href="./css/viewer.css?v=1.7.2">
 
   <!-- ES Module Import Map (Zero Build Step) -->
   <script type="importmap">
@@ -57,7 +57,7 @@
           <div class="brand-titles">
             <div class="brand-name-row">
               <span class="brand-name">Board2CAD</span>
-              <span class="version-badge" id="app-version-badge">v1.7.1</span>
+              <span class="version-badge" id="app-version-badge">v1.7.2</span>
             </div>
             <span class="brand-subtitle">PCB 3D Parametric Studio · OpenSCAD &amp; 3MF</span>
           </div>
@@ -373,6 +373,10 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               <span>Scarica .STL</span>
             </button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-download-step" title="Converti STL in solido B-Rep .STEP AP214 (100% locale, senza AI)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Scarica .STEP</span>
+            </button>
             <button type="button" class="btn btn-outline btn-sm" id="btn-download-3mf" title="Scarica pacchetto .3MF multicolore per Bambu Studio / PrusaSlicer">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               <span>Scarica .3MF</span>
@@ -608,10 +612,10 @@
             <h3 class="card-title">2. Esportazione STEP B-Rep &amp; Remix OpenSCAD</h3>
 
             <div class="remix-pipeline-block">
-              <h4 class="remix-subhead">Pipeline A — Esportazione Diretta STEP AP214 (.step)</h4>
-              <p class="card-desc">Converte la mesh in solido B-Rep <code>MANIFOLD_SOLID_BREP</code> con <code>PLANE</code>, <code>CYLINDRICAL_SURFACE</code>, <code>CIRCLE</code> e colori/nomi 3MF per Fusion 360 / FreeCAD.</p>
-              <button type="button" class="btn btn-secondary btn-block" id="remix-export-step-btn" disabled>
-                <span>📐 Esporta .STEP (AP214 B-Rep)</span>
+              <h4 class="remix-subhead">Pipeline A — Convertitore STL / 3MF → STEP AP214 (100% Locale · Zero AI)</h4>
+              <p class="card-desc">Converte direttamente la mesh STL/3MF in un solido B-Rep <code>.step</code> (<code>MANIFOLD_SOLID_BREP</code> con <code>PLANE</code>, <code>CYLINDRICAL_SURFACE</code>, <code>CIRCLE</code> e colori 3MF) per Fusion 360 / FreeCAD <strong>senza usare alcuna API AI</strong>.</p>
+              <button type="button" class="btn btn-primary btn-block" id="remix-export-step-btn" disabled>
+                <span>📐 Converti STL/3MF → .STEP (Zero-AI)</span>
               </button>
               <div class="remix-step-stats" id="remix-step-stats" hidden></div>
             </div>
@@ -803,6 +807,6 @@
   </div>
 
   <!-- Main Application Entry Point (Vanilla ES6 Module) -->
-  <script type="module" src="./js/app.js?v=1.7.1"></script>
+  <script type="module" src="./js/app.js?v=1.7.2"></script>
 </body>
 </html>

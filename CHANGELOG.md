@@ -5,6 +5,20 @@ Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/)
 
 ---
 
+## [v1.7.2] - 2026-12-01
+
+### Added
+- **Pulsante Diretto "Scarica .STEP" nello Studio 3D (`index.html`, `js/app.js`):**
+  - Aggiunto pulsante `#btn-download-step` nella barra export dello Studio 3D per convertire istantaneamente il modello `.stl` attivo in solido B-Rep `.step` AP214 **100% client-side e senza usare AI**.
+- **Evidenza Zero-AI in Remix & Convert (`index.html`):**
+  - Messa in primo piano la Pipeline A (`📐 Converti STL/3MF → .STEP (Zero-AI)`), chiarendo che la conversione diretta in STEP non richiede alcuna chiave o chiamata AI.
+
+### Fixed
+- **Topologia B-Rep AP214 per Fori Cilindrici e Tagli Non-Circolari (`js/services/stepBrepExporter.js`):**
+  - Corretti gli `EDGE_LOOP` su `CYLINDRICAL_SURFACE` (due `FACE_BOUND` chiusi su `botCircle` e `topCircle` senza seam aperto), gestito il filtraggio delle faccette cilindriche sugli assi `X`/`Y`/`Z`, preservati eventuali loop interni non circolari sulla stessa faccia dei fori e resi espliciti gli ID delle unità nel contesto geometrico.
+
+---
+
 ## [v1.7.1] - 2026-11-29
 
 ### Fixed

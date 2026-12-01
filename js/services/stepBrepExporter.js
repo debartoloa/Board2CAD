@@ -59,14 +59,14 @@ export class StepBrepExporter {
     const outFileName = `${baseName}_converted.step`;
     const timestamp = new Date().toISOString().replace(/\.\d+Z$/, '');
 
-    // 1. Geometric & Unit Context
+    // 1. Geometric & Unit Context (explicit refs)
+    const lenUnit = add(`(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))`);
+    const angUnit = add(`(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))`);
+    const solUnit = add(`(NAMED_UNIT(*)SI_UNIT($,.STERADIAN.)SOLID_ANGLE_UNIT())`);
+    const uncert = add(`UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-06),${lenUnit},'distance_accuracy_value','confusion accuracy')`);
     const geomCtx = add(
-      `(GEOMETRIC_REPRESENTATION_CONTEXT(3)GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#${nextId + 1}))GLOBAL_UNIT_ASSIGNED_CONTEXT((#${nextId + 2},#${nextId + 3},#${nextId + 4}))REPRESENTATION_CONTEXT('${baseName}','3D'))`
+      `(GEOMETRIC_REPRESENTATION_CONTEXT(3)GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((${uncert}))GLOBAL_UNIT_ASSIGNED_CONTEXT((${lenUnit},${angUnit},${solUnit}))REPRESENTATION_CONTEXT('${baseName}','3D'))`
     );
-    add(`UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-06),#${nextId + 1},'distance_accuracy_value','confusion accuracy')`);
-    add(`(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))`);
-    add(`(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))`);
-    add(`(NAMED_UNIT(*)SI_UNIT($,.STERADIAN.)SOLID_ANGLE_UNIT())`);
 
     const worldOrigin = add(`CARTESIAN_POINT('',(0.,0.,0.))`);
     const worldZ = add(`DIRECTION('',(0.,0.,1.))`);
@@ -177,17 +177,17 @@ export class StepBrepExporter {
       const bodyName = sanitizeStepStr(body.name || `Body_${bIdx + 1}`);
       const shellFaces = [];
 
-      // Collect through-holes to replace faceted cylinder wall clusters with true CYLINDRICAL_SURFACE
+      // Collect through-holes by axis to replace faceted cylinder wall clusters with true CYLINDRICAL_SURFACE
       const bodyHoles = bFeat?.holes || [];
-      const holeVertKeys = new Set();
+      const holeVertsByAxis = { X: new Set(), Y: new Set(), Z: new Set() };
       for (const h of bodyHoles) {
         if (h.through && h.topFaceId && h.bottomFaceId) {
-          // Mark planar face inner loops that are represented as analytical circles
+          const targetSet = holeVertsByAxis[h.axis] || holeVertsByAxis.Z;
           for (const pf of bFeat.planarFaces) {
             if (pf.id === h.topFaceId || pf.id === h.bottomFaceId) {
               for (const lp of pf.innerLoops) {
                 for (const vi of lp) {
-                  holeVertKeys.add(vi);
+                  targetSet.add(vi);
                 }
               }
             }
@@ -198,12 +198,13 @@ export class StepBrepExporter {
       if (bFeat && bFeat.planarFaces.length > 0) {
         // Emit merged planar faces
         for (const pf of bFeat.planarFaces) {
-          // Skip tiny cylinder-wall facet strips belonging purely to a through-hole
+          // Skip cylinder-wall facet strips belonging purely to a through-hole along its axis
           const isCylinderFacetStrip =
             pf.areaMm2 > 0 &&
-            Math.abs(pf.normal[2]) < 0.15 &&
-            pf.outerLoop.length === 4 &&
-            pf.outerLoop.every((vi) => holeVertKeys.has(vi));
+            pf.outerLoop.length <= 6 &&
+            ((Math.abs(pf.normal[2]) < 0.15 && pf.outerLoop.every((vi) => holeVertsByAxis.Z.has(vi))) ||
+              (Math.abs(pf.normal[1]) < 0.15 && pf.outerLoop.every((vi) => holeVertsByAxis.Y.has(vi))) ||
+              (Math.abs(pf.normal[0]) < 0.15 && pf.outerLoop.every((vi) => holeVertsByAxis.X.has(vi))));
           if (isCylinderFacetStrip) {
             continue;
           }
@@ -228,23 +229,42 @@ export class StepBrepExporter {
           const faceOuterBound = add(`FACE_OUTER_BOUND('',${outerEdgeLoop},.T.)`);
           const faceBounds = [faceOuterBound];
 
-          // Inner hole loops (analytic CIRCLE when matched, else polyline)
+          // Inner hole loops: use analytic CIRCLE for matched holes, and polyline LINEs for other cutouts
           const faceHoles = bodyHoles.filter((h) => h.topFaceId === pf.id || h.bottomFaceId === pf.id);
-          if (faceHoles.length > 0 && pf.innerLoops.length > 0) {
-            for (const h of faceHoles) {
-              const zPos =
-                h.topFaceId === pf.id
-                  ? h.zMax
-                  : h.zMin;
-              const cx = h.axis === 'X' ? zPos : h.cx;
-              const cy = h.axis === 'Y' ? zPos : h.cy;
-              const cz = h.axis === 'Z' ? zPos : h.cz;
-              const cInfo = buildCircleEdge(cx, cy, cz, h.axis, h.radius);
+          const matchedHoleIds = new Set();
+
+          for (const lp of pf.innerLoops) {
+            let lcx = 0, lcy = 0, lcz = 0;
+            for (const vi of lp) {
+              lcx += body.vertices[vi * 3];
+              lcy += body.vertices[vi * 3 + 1];
+              lcz += body.vertices[vi * 3 + 2];
+            }
+            lcx /= lp.length;
+            lcy /= lp.length;
+            lcz /= lp.length;
+
+            const matchedHole = faceHoles.find((h) => {
+              if (matchedHoleIds.has(h.id)) return false;
+              const d =
+                h.axis === 'Z'
+                  ? Math.hypot(lcx - h.cx, lcy - h.cy)
+                  : h.axis === 'Y'
+                    ? Math.hypot(lcx - h.cx, lcz - h.cz)
+                    : Math.hypot(lcy - h.cy, lcz - h.cz);
+              return d <= 0.25;
+            });
+
+            if (matchedHole) {
+              matchedHoleIds.add(matchedHole.id);
+              const axisPos = matchedHole.topFaceId === pf.id ? matchedHole.zMax : matchedHole.zMin;
+              const cx = matchedHole.axis === 'X' ? axisPos : matchedHole.cx;
+              const cy = matchedHole.axis === 'Y' ? axisPos : matchedHole.cy;
+              const cz = matchedHole.axis === 'Z' ? axisPos : matchedHole.cz;
+              const cInfo = buildCircleEdge(cx, cy, cz, matchedHole.axis, matchedHole.radius);
               const holeLoop = add(`EDGE_LOOP('',(${cInfo.orientedEdge}))`);
               faceBounds.push(add(`FACE_BOUND('',${holeLoop},.T.)`));
-            }
-          } else {
-            for (const lp of pf.innerLoops) {
+            } else {
               const innerEdges = [];
               for (let k = 0; k < lp.length; k++) {
                 const vi1 = lp[k];
@@ -289,21 +309,9 @@ export class StepBrepExporter {
 
           const botCircle = buildCircleEdge(baseCenter[0], baseCenter[1], baseCenter[2], h.axis, h.radius);
           const topCircle = buildCircleEdge(topCenter[0], topCenter[1], topCenter[2], h.axis, h.radius);
-          const seamLine = buildLineEdge(
-            [
-              baseCenter[0] + refDir[0] * h.radius,
-              baseCenter[1] + refDir[1] * h.radius,
-              baseCenter[2] + refDir[2] * h.radius
-            ],
-            [
-              topCenter[0] + refDir[0] * h.radius,
-              topCenter[1] + refDir[1] * h.radius,
-              topCenter[2] + refDir[2] * h.radius
-            ]
-          );
 
           const loop1 = add(`EDGE_LOOP('',(${botCircle.orientedEdge}))`);
-          const loop2 = add(`EDGE_LOOP('',(${topCircle.orientedEdge},${seamLine}))`);
+          const loop2 = add(`EDGE_LOOP('',(${topCircle.orientedEdge}))`);
           const b1 = add(`FACE_BOUND('',${loop1},.T.)`);
           const b2 = add(`FACE_BOUND('',${loop2},.T.)`);
 
