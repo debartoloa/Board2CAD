@@ -5,6 +5,16 @@ Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/)
 
 ---
 
+## [v1.9.0] - 2026-12-22
+
+### Added
+- **Pulsante & Modale GUI "Smart Push CAD" (`index.html`, `css/main.css`, `js/components/smartPush.js`, `js/services/githubService.js`):**
+  - Integrata nella schermata principale di Board2CAD (Libreria Modelli) l'azione GUI **Smart Push CAD**, utilizzabile interamente dal browser senza terminale né prompt.
+  - Consente di selezionare una cartella CAD locale (`webkitdirectory`) o file singoli (`.stl`, `.3mf`, `.step`, `.f3d`, `.scad`), scegliere la cartella remota (default `cad/starfinder-enclosure`, preset `models`), eseguire **Verifica Differenze (Dry Run)** tramite GitHub REST API + hash SHA-1 Git blob (`crypto.subtle`) e data dell'ultimo commit remoto (`NEW`, `MODIFIED`, `NEWER_MTIME`, `UNCHANGED`), spuntare i singoli file e pushare solo quelli selezionati.
+  - Inclusi gli script CLI opzionali `scripts/push-cad-smart.sh`, `scripts/push-cad-smart.ps1` e i task `.vscode/tasks.json`.
+
+---
+
 ## [v1.8.0] - 2026-12-22
 
 ### Added

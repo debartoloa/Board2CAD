@@ -11,11 +11,12 @@ import { GalleryComponent } from './components/gallery.js';
 import { WizardComponent } from './components/wizard.js';
 import { SettingsComponent } from './components/settings.js';
 import { RemixComponent } from './components/remix.js';
+import { SmartPushComponent } from './components/smartPush.js';
 import { meshParserService } from './services/meshParserService.js';
 import { geometryFeatureExtractor } from './services/geometryFeatureExtractor.js';
 import { stepBrepExporter } from './services/stepBrepExporter.js';
 
-export const APP_VERSION = 'v1.8.0';
+export const APP_VERSION = 'v1.9.0';
 
 class Board2CADApp {
   constructor() {
@@ -30,6 +31,7 @@ class Board2CADApp {
     this.gallery = null;
     this.wizard = null;
     this.remix = null;
+    this.smartPush = null;
     this.settings = null;
   }
 
@@ -94,6 +96,16 @@ class Board2CADApp {
         this.showToast('Archivio locale IndexedDB svuotato.', 'info');
       },
       showToast: (msg, type) => this.showToast(msg, type)
+    });
+
+    // 6b. Inizializza la Modale GUI Smart Push CAD
+    this.smartPush = new SmartPushComponent({
+      modalEl: document.getElementById('smart-push-modal'),
+      onOpenSettings: () => this.settings.open(),
+      showToast: (msg, type) => this.showToast(msg, type)
+    });
+    document.getElementById('open-smart-push-btn')?.addEventListener('click', () => {
+      this.smartPush?.open();
     });
 
     // 7. Collega eventi UI globali (navigazione tab, controlli Studio 3D, download, salvataggio disco e GitHub Push)

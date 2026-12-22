@@ -195,6 +195,163 @@ export class GitHubService {
 
     return true;
   }
+
+  /**
+   * Calcola lo SHA-1 Git del blob ("blob <len>\0<bytes>") via Web Crypto API
+   * per confrontare i file locali con gli SHA restituiti dalla GitHub Contents API.
+   */
+  async computeGitBlobSha(uint8Bytes) {
+    const bytes = uint8Bytes instanceof Uint8Array ? uint8Bytes : new Uint8Array(uint8Bytes);
+    const header = new TextEncoder().encode(`blob ${bytes.byteLength}\0`);
+    const combined = new Uint8Array(header.byteLength + bytes.byteLength);
+    combined.set(header, 0);
+    combined.set(bytes, header.byteLength);
+    const hashBuf = await crypto.subtle.digest('SHA-1', combined);
+    return Array.from(new Uint8Array(hashBuf))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+
+  /**
+   * Recupera lo SHA dei file presenti ricorsivamente in una cartella remota su GitHub.
+   * Restituisce una Map<path, { sha, size }>. Se la cartella non esiste (404), restituisce Map vuota.
+   */
+  async listRemoteDirRecursive(settings, dirPath) {
+    const map = new Map();
+    const cleanDir = String(dirPath || '').replace(/^\/+|\/+$/g, '');
+    if (!cleanDir) return map;
+
+    const visit = async (currentPath) => {
+      const encoded = currentPath.split('/').map(encodeURIComponent).join('/');
+      const url = `https://api.github.com/repos/${encodeURIComponent(settings.ghOwner)}/${encodeURIComponent(settings.ghRepo)}/contents/${encoded}?ref=${encodeURIComponent(settings.ghBranch || 'main')}`;
+      const res = await fetch(url, {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${settings.ghToken}`
+        }
+      });
+
+      if (res.status === 404) return;
+      if (!res.ok) {
+        const txt = await res.text();
+        throw new Error(`Impossibile leggere ${currentPath} su GitHub (HTTP ${res.status}): ${txt}`);
+      }
+
+      const data = await res.json();
+      const entries = Array.isArray(data) ? data : [data];
+      for (const entry of entries) {
+        if (entry.type === 'file') {
+          map.set(entry.path, { sha: entry.sha, size: entry.size });
+        } else if (entry.type === 'dir') {
+          await visit(entry.path);
+        }
+      }
+    };
+
+    await visit(cleanDir);
+    return map;
+  }
+
+  /**
+   * Recupera il timestamp dell'ultimo commit remoto per un singolo file (in ms epoch, o 0 se assente)
+   */
+  async getLatestCommitTimestampMs(settings, filePath) {
+    const url = `https://api.github.com/repos/${encodeURIComponent(settings.ghOwner)}/${encodeURIComponent(settings.ghRepo)}/commits?path=${encodeURIComponent(filePath)}&sha=${encodeURIComponent(settings.ghBranch || 'main')}&per_page=1`;
+    const res = await fetch(url, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${settings.ghToken}`
+      }
+    });
+    if (!res.ok) return 0;
+    const commits = await res.json();
+    const dateStr = commits?.[0]?.commit?.committer?.date || commits?.[0]?.commit?.author?.date;
+    const parsed = dateStr ? Date.parse(dateStr) : 0;
+    return Number.isNaN(parsed) ? 0 : parsed;
+  }
+
+  /**
+   * Analizza una lista di file locali rispetto al branch remoto su GitHub (Dry Run Smart Push CAD).
+   * Classifica ciascun file come NEW, MODIFIED, NEWER_MTIME o UNCHANGED.
+   */
+  async analyzeSmartPushFiles(localItems, targetDir = 'cad/starfinder-enclosure', onProgress = () => {}) {
+    const settings = storageService.getSettings();
+    this.validateConfig(settings);
+
+    const cleanDir = String(targetDir || 'cad/starfinder-enclosure').replace(/^\/+|\/+$/g, '');
+    onProgress(`Lettura albero remoto '${cleanDir}' su ${settings.ghOwner}/${settings.ghRepo} (${settings.ghBranch || 'main'})...`);
+    const remoteFiles = await this.listRemoteDirRecursive(settings, cleanDir);
+
+    const results = [];
+    for (let i = 0; i < localItems.length; i++) {
+      const item = localItems[i];
+      const relPath = `${cleanDir}/${item.relName.replace(/^\/+/, '')}`;
+      onProgress(`Confronto (${i + 1}/${localItems.length}): ${relPath}...`);
+
+      const bytes = new Uint8Array(await item.file.arrayBuffer());
+      const localSha = await this.computeGitBlobSha(bytes);
+      const localMtimeMs = Number(item.file.lastModified || 0);
+      const remoteInfo = remoteFiles.get(relPath);
+
+      let status = 'UNCHANGED';
+      let reason = `Identico a origin/${settings.ghBranch || 'main'}`;
+      let remoteCommitMs = 0;
+
+      if (!remoteInfo) {
+        status = 'NEW';
+        reason = `Assente su origin/${settings.ghBranch || 'main'}`;
+      } else if (remoteInfo.sha !== localSha) {
+        status = 'MODIFIED';
+        reason = 'Contenuto diverso dal remoto (SHA modificato)';
+      } else {
+        remoteCommitMs = await this.getLatestCommitTimestampMs(settings, relPath);
+        if (remoteCommitMs > 0 && localMtimeMs > remoteCommitMs + 1000) {
+          status = 'NEWER_MTIME';
+          reason = "mtime locale più recente dell'ultimo commit remoto";
+        }
+      }
+
+      results.push({
+        file: item.file,
+        bytes,
+        relName: item.relName,
+        remotePath: relPath,
+        size: bytes.byteLength,
+        localSha,
+        remoteSha: remoteInfo?.sha || null,
+        localMtimeMs,
+        remoteCommitMs,
+        status,
+        reason,
+        selected: status !== 'UNCHANGED'
+      });
+    }
+
+    return results;
+  }
+
+  /**
+   * Esegue il push su GitHub SOLO dei file selezionati nello Smart Push CAD
+   */
+  async pushSmartFiles(selectedItems, targetDir = 'cad/starfinder-enclosure', onProgress = () => {}) {
+    const settings = storageService.getSettings();
+    this.validateConfig(settings);
+
+    const cleanDir = String(targetDir || 'cad/starfinder-enclosure').replace(/^\/+|\/+$/g, '');
+    const pushed = [];
+
+    for (let i = 0; i < selectedItems.length; i++) {
+      const item = selectedItems[i];
+      const path = item.remotePath || `${cleanDir}/${item.relName.replace(/^\/+/, '')}`;
+      onProgress(`Upload (${i + 1}/${selectedItems.length}): ${path}...`);
+      const bytes = item.bytes || new Uint8Array(await item.file.arrayBuffer());
+      const commitMsg = `chore(cad): smart push ${path} [${item.status}]`;
+      await this.putFile(settings, path, this.toBase64(bytes), commitMsg);
+      pushed.push(path);
+    }
+
+    return pushed;
+  }
 }
 
 export const githubService = new GitHubService();
