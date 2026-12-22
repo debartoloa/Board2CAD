@@ -1198,91 +1198,468 @@ function convexHull3D(allTris) {
   return allTris;
 }
 
+// ============================================================================
+// 5B. REAL 3D BSP-TREE CSG ENGINE (Exact Boolean difference() & intersection())
+// Based on Evan Wallace's CSG.js BSP algorithm (MIT License), iterative & zero-dep
+// ============================================================================
+
+const CSG_EPS = 1e-5;
+const CSG_COPLANAR = 0;
+const CSG_FRONT = 1;
+const CSG_BACK = 2;
+const CSG_SPANNING = 3;
+
+class CsgVec {
+  constructor(x, y, z) {
+    this.x = x;
+    this.y = y;
+    this.z = z;
+  }
+  clone() {
+    return new CsgVec(this.x, this.y, this.z);
+  }
+  negated() {
+    return new CsgVec(-this.x, -this.y, -this.z);
+  }
+  plus(a) {
+    return new CsgVec(this.x + a.x, this.y + a.y, this.z + a.z);
+  }
+  minus(a) {
+    return new CsgVec(this.x - a.x, this.y - a.y, this.z - a.z);
+  }
+  times(s) {
+    return new CsgVec(this.x * s, this.y * s, this.z * s);
+  }
+  dot(a) {
+    return this.x * a.x + this.y * a.y + this.z * a.z;
+  }
+  cross(a) {
+    return new CsgVec(
+      this.y * a.z - this.z * a.y,
+      this.z * a.x - this.x * a.z,
+      this.x * a.y - this.y * a.x
+    );
+  }
+  length() {
+    return Math.hypot(this.x, this.y, this.z);
+  }
+  unit() {
+    const l = this.length();
+    return l > 1e-12 ? new CsgVec(this.x / l, this.y / l, this.z / l) : new CsgVec(0, 0, 1);
+  }
+  lerp(a, t) {
+    return new CsgVec(
+      this.x + (a.x - this.x) * t,
+      this.y + (a.y - this.y) * t,
+      this.z + (a.z - this.z) * t
+    );
+  }
+}
+
+class CsgPlane {
+  constructor(normal, w) {
+    this.normal = normal;
+    this.w = w;
+  }
+  static fromPoints(a, b, c) {
+    const raw = b.minus(a).cross(c.minus(a));
+    if (raw.length() < 1e-10) return null;
+    const n = raw.unit();
+    return new CsgPlane(n, n.dot(a));
+  }
+  clone() {
+    return new CsgPlane(this.normal.clone(), this.w);
+  }
+  flip() {
+    this.normal = this.normal.negated();
+    this.w = -this.w;
+  }
+  splitPolygon(polygon, coplanarFront, coplanarBack, front, back) {
+    let polygonType = 0;
+    const verts = polygon.vertices;
+    const nVerts = verts.length;
+    const types = new Array(nVerts);
+
+    for (let i = 0; i < nVerts; i++) {
+      const t = this.normal.dot(verts[i]) - this.w;
+      const type = t < -CSG_EPS ? CSG_BACK : t > CSG_EPS ? CSG_FRONT : CSG_COPLANAR;
+      polygonType |= type;
+      types[i] = type;
+    }
+
+    switch (polygonType) {
+      case CSG_COPLANAR:
+        if (this.normal.dot(polygon.plane.normal) > 0) coplanarFront.push(polygon);
+        else coplanarBack.push(polygon);
+        break;
+      case CSG_FRONT:
+        front.push(polygon);
+        break;
+      case CSG_BACK:
+        back.push(polygon);
+        break;
+      case CSG_SPANNING: {
+        const f = [];
+        const b = [];
+        for (let i = 0; i < nVerts; i++) {
+          const j = (i + 1) % nVerts;
+          const ti = types[i];
+          const tj = types[j];
+          const vi = verts[i];
+          const vj = verts[j];
+          if (ti !== CSG_BACK) f.push(vi);
+          if (ti !== CSG_FRONT) b.push(ti !== CSG_BACK ? vi.clone() : vi);
+          if ((ti | tj) === CSG_SPANNING) {
+            const denom = this.normal.dot(vj.minus(vi));
+            if (Math.abs(denom) > 1e-12) {
+              const t = (this.w - this.normal.dot(vi)) / denom;
+              const v = vi.lerp(vj, t);
+              f.push(v);
+              b.push(v.clone());
+            }
+          }
+        }
+        if (f.length >= 3) {
+          const pf = CsgPolygon.safeCreate(f, polygon.color);
+          if (pf) front.push(pf);
+        }
+        if (b.length >= 3) {
+          const pb = CsgPolygon.safeCreate(b, polygon.color);
+          if (pb) back.push(pb);
+        }
+        break;
+      }
+    }
+  }
+}
+
+class CsgPolygon {
+  constructor(vertices, plane, color) {
+    this.vertices = vertices;
+    this.plane = plane;
+    this.color = color || null;
+  }
+  static safeCreate(vertices, color) {
+    if (!vertices || vertices.length < 3) return null;
+    // Remove duplicate adjacent vertices
+    const cleaned = [];
+    for (let i = 0; i < vertices.length; i++) {
+      const cur = vertices[i];
+      const prev = cleaned.length > 0 ? cleaned[cleaned.length - 1] : vertices[vertices.length - 1];
+      if (Math.hypot(cur.x - prev.x, cur.y - prev.y, cur.z - prev.z) > 1e-7) {
+        cleaned.push(cur);
+      }
+    }
+    if (cleaned.length < 3) return null;
+    const plane = CsgPlane.fromPoints(cleaned[0], cleaned[1], cleaned[2]);
+    if (!plane) {
+      // Try finding any non-collinear triplet
+      for (let i = 2; i < cleaned.length; i++) {
+        const p2 = CsgPlane.fromPoints(cleaned[0], cleaned[1], cleaned[i]);
+        if (p2) return new CsgPolygon(cleaned, p2, color);
+      }
+      return null;
+    }
+    return new CsgPolygon(cleaned, plane, color);
+  }
+  clone() {
+    return new CsgPolygon(
+      this.vertices.map((v) => v.clone()),
+      this.plane.clone(),
+      this.color
+    );
+  }
+  flip() {
+    this.vertices.reverse();
+    this.plane.flip();
+  }
+}
+
+class CsgNode {
+  constructor(polygons) {
+    this.plane = null;
+    this.front = null;
+    this.back = null;
+    this.polygons = [];
+    if (polygons && polygons.length > 0) {
+      this.build(polygons);
+    }
+  }
+
+  invert() {
+    const stack = [this];
+    while (stack.length > 0) {
+      const node = stack.pop();
+      for (let i = 0; i < node.polygons.length; i++) {
+        node.polygons[i].flip();
+      }
+      if (node.plane) node.plane.flip();
+      const tmp = node.front;
+      node.front = node.back;
+      node.back = tmp;
+      if (node.front) stack.push(node.front);
+      if (node.back) stack.push(node.back);
+    }
+  }
+
+  clipPolygons(polygons) {
+    if (!this.plane || polygons.length === 0) return polygons.slice();
+    const result = [];
+    const stack = [{ node: this, polys: polygons }];
+    while (stack.length > 0) {
+      const { node, polys } = stack.pop();
+      if (!node.plane) {
+        for (let i = 0; i < polys.length; i++) result.push(polys[i]);
+        continue;
+      }
+      let front = [];
+      let back = [];
+      for (let i = 0; i < polys.length; i++) {
+        node.plane.splitPolygon(polys[i], front, back, front, back);
+      }
+      if (node.front && front.length > 0) {
+        stack.push({ node: node.front, polys: front });
+      } else if (front.length > 0) {
+        for (let i = 0; i < front.length; i++) result.push(front[i]);
+      }
+      if (node.back && back.length > 0) {
+        stack.push({ node: node.back, polys: back });
+      }
+      // Anything remaining in `back` when !node.back is clipped away
+    }
+    return result;
+  }
+
+  clipTo(bsp) {
+    const stack = [this];
+    while (stack.length > 0) {
+      const node = stack.pop();
+      if (node.polygons.length > 0) {
+        node.polygons = bsp.clipPolygons(node.polygons);
+      }
+      if (node.front) stack.push(node.front);
+      if (node.back) stack.push(node.back);
+    }
+  }
+
+  allPolygons() {
+    const result = [];
+    const stack = [this];
+    while (stack.length > 0) {
+      const node = stack.pop();
+      for (let i = 0; i < node.polygons.length; i++) result.push(node.polygons[i]);
+      if (node.front) stack.push(node.front);
+      if (node.back) stack.push(node.back);
+    }
+    return result;
+  }
+
+  build(polygons) {
+    if (!polygons || polygons.length === 0) return;
+    const stack = [{ node: this, polys: polygons }];
+    while (stack.length > 0) {
+      const { node, polys } = stack.pop();
+      if (polys.length === 0) continue;
+      if (!node.plane) {
+        node.plane = polys[0].plane.clone();
+      }
+      const front = [];
+      const back = [];
+      for (let i = 0; i < polys.length; i++) {
+        node.plane.splitPolygon(polys[i], node.polygons, node.polygons, front, back);
+      }
+      if (front.length > 0) {
+        if (!node.front) node.front = new CsgNode();
+        stack.push({ node: node.front, polys: front });
+      }
+      if (back.length > 0) {
+        if (!node.back) node.back = new CsgNode();
+        stack.push({ node: node.back, polys: back });
+      }
+    }
+  }
+}
+
+function signedVolumeOfTriangles(tris) {
+  let vol6 = 0;
+  for (let i = 0; i < tris.length; i++) {
+    const t = tris[i];
+    vol6 +=
+      t[0] * (t[4] * t[8] - t[5] * t[7]) +
+      t[1] * (t[5] * t[6] - t[3] * t[8]) +
+      t[2] * (t[3] * t[7] - t[4] * t[6]);
+  }
+  return vol6 / 6;
+}
+
+function trianglesToCsgPolygons(tris, color = null) {
+  const needsFlip = signedVolumeOfTriangles(tris) < -1e-6;
+  const polys = [];
+  for (let i = 0; i < tris.length; i++) {
+    const t = tris[i];
+    const a = new CsgVec(t[0], t[1], t[2]);
+    const b = new CsgVec(t[3], t[4], t[5]);
+    const c = new CsgVec(t[6], t[7], t[8]);
+    const verts = needsFlip ? [a, c, b] : [a, b, c];
+    const poly = CsgPolygon.safeCreate(verts, color);
+    if (poly) polys.push(poly);
+  }
+  return polys;
+}
+
+function csgPolygonsToTriangles(polys) {
+  const tris = [];
+  for (let i = 0; i < polys.length; i++) {
+    const verts = polys[i].vertices;
+    if (verts.length < 3) continue;
+    const v0 = verts[0];
+    for (let j = 1; j < verts.length - 1; j++) {
+      const v1 = verts[j];
+      const v2 = verts[j + 1];
+      const ux = v1.x - v0.x, uy = v1.y - v0.y, uz = v1.z - v0.z;
+      const vx = v2.x - v0.x, vy = v2.y - v0.y, vz = v2.z - v0.z;
+      const cx = uy * vz - uz * vy;
+      const cy = uz * vx - ux * vz;
+      const cz = ux * vy - uy * vx;
+      if (cx * cx + cy * cy + cz * cz > 1e-14) {
+        tris.push([v0.x, v0.y, v0.z, v1.x, v1.y, v1.z, v2.x, v2.y, v2.z]);
+      }
+    }
+  }
+  return tris;
+}
+
+function bboxOverlaps(a, b, eps = 1e-4) {
+  return (
+    a.maxX >= b.minX - eps &&
+    a.minX <= b.maxX + eps &&
+    a.maxY >= b.minY - eps &&
+    a.minY <= b.maxY + eps &&
+    a.maxZ >= b.minZ - eps &&
+    a.minZ <= b.maxZ + eps
+  );
+}
+
+function csgSubtractBsp(bspA, bspB) {
+  bspA.invert();
+  bspA.clipTo(bspB);
+  bspB.clipTo(bspA);
+  bspB.invert();
+  bspB.clipTo(bspA);
+  bspB.invert();
+  bspA.build(bspB.allPolygons());
+  bspA.invert();
+  return bspA;
+}
+
+function csgIntersectBsp(bspA, bspB) {
+  bspA.invert();
+  bspB.clipTo(bspA);
+  bspB.invert();
+  bspA.clipTo(bspB);
+  bspB.clipTo(bspA);
+  bspA.build(bspB.allPolygons());
+  bspA.invert();
+  return bspA;
+}
+
 /**
  * Handles OpenSCAD difference() { base; cutter1; cutter2; ... }
- * Supports:
- *   1. Extruded 2D / Hull plates with cylindrical or rectangular through-holes (carves actual holes into the 2D profile!)
- *   2. Box cavities (USB-C recess, JST cavity, MicroSD slot) with inverted inner cavity walls
+ * Performs TRUE 3D boolean subtraction A - (B ∪ C ∪ ...) using the BSP CSG engine.
+ * Works identically for boxes, cylinders, spheres, hull()/box_arrotondato, and rotated
+ * linear_extrude(polygon(...)) volumes on any axis.
  */
 function evaluateDifference3D(baseItems, cutterItems) {
   if (baseItems.length === 0) return [];
   if (cutterItems.length === 0) return baseItems;
 
-  const cutters = cutterItems.map((c) => ({
-    ...c,
-    bbox: computeBoundingBox(c.triangles)
-  }));
+  const validCutters = [];
+  for (const c of cutterItems) {
+    if (!c.triangles || c.triangles.length === 0) continue;
+    validCutters.push({
+      item: c,
+      bbox: computeBoundingBox(c.triangles)
+    });
+  }
+  if (validCutters.length === 0) return baseItems;
 
   const resultItems = [];
 
   for (const base of baseItems) {
+    if (!base.triangles || base.triangles.length === 0) continue;
     const baseBox = computeBoundingBox(base.triangles);
-    const holePolys2D = [];
-    const remainingCutters = [];
+    const overlapping = validCutters.filter((c) => bboxOverlaps(baseBox, c.bbox));
 
-    for (const cut of cutters) {
-      const cb = cut.bbox;
-      // Check if cutter is a Z through-hole piercing this base plate
-      const piercesZ = cb.minZ <= baseBox.minZ + 0.05 && cb.maxZ >= baseBox.maxZ - 0.05;
-      const insideXY =
-        cb.maxX > baseBox.minX &&
-        cb.minX < baseBox.maxX &&
-        cb.maxY > baseBox.minY &&
-        cb.minY < baseBox.maxY;
-
-      if (piercesZ && insideXY && base.profile2D) {
-        // Project cutter XY footprint as a 2D hole polygon
-        const pts = [];
-        for (const t of cut.triangles) {
-          pts.push([t[0], t[1]], [t[3], t[4]], [t[6], t[7]]);
-        }
-        const h2d = convexHull2D(pts);
-        if (h2d.length >= 3) {
-          holePolys2D.push(h2d);
-          continue;
-        }
-      }
-
-      if (insideXY && cb.maxZ > baseBox.minZ && cb.minZ < baseBox.maxZ) {
-        remainingCutters.push(cut);
-      }
+    if (overlapping.length === 0) {
+      resultItems.push(base);
+      continue;
     }
 
-    if (base.profile2D && holePolys2D.length > 0) {
-      const existingHoles = base.holes2D || [];
-      const allHoles = existingHoles.concat(holePolys2D);
-      const reExtruded = extrudePolygonWithHoles(base.profile2D, allHoles, baseBox.minZ, baseBox.maxZ);
+    const basePolys = trianglesToCsgPolygons(base.triangles, base.color);
+    if (basePolys.length === 0) continue;
+    let bspA = new CsgNode(basePolys);
+
+    for (const cut of overlapping) {
+      const cutPolys = trianglesToCsgPolygons(cut.item.triangles, base.color);
+      if (cutPolys.length === 0) continue;
+      const bspB = new CsgNode(cutPolys);
+      bspA = csgSubtractBsp(bspA, bspB);
+    }
+
+    const outTris = csgPolygonsToTriangles(bspA.allPolygons());
+    if (outTris.length > 0) {
       resultItems.push({
         name: base.name,
         color: base.color,
-        triangles: reExtruded,
-        profile2D: base.profile2D,
-        holes2D: allHoles
+        _lockedColor: base._lockedColor,
+        triangles: outTris,
+        profile2D: null,
+        holes2D: []
       });
-    } else {
-      resultItems.push(base);
-    }
-
-    // For non-through cavities (like USB-C / JST recess), add dark recessed inner cavity walls
-    for (const cav of remainingCutters) {
-      const cb = cav.bbox;
-      const clX0 = Math.max(baseBox.minX - 0.02, cb.minX);
-      const clY0 = Math.max(baseBox.minY - 0.02, cb.minY);
-      const clZ0 = Math.max(baseBox.minZ - 0.02, cb.minZ);
-      const clX1 = Math.min(baseBox.maxX + 0.02, cb.maxX);
-      const clY1 = Math.min(baseBox.maxY + 0.02, cb.maxY);
-      const clZ1 = Math.min(baseBox.maxZ + 0.02, cb.maxZ);
-      if (clX1 > clX0 && clY1 > clY0 && clZ1 > clZ0) {
-        resultItems.push({
-          name: `${base.name}_Cavity`,
-          color: '#0f172a',
-          triangles: makeBoxTriangles(clX0, clY0, clZ0, clX1, clY1, clZ1)
-        });
-      }
     }
   }
 
   return resultItems;
+}
+
+/**
+ * Handles OpenSCAD intersection() { A; B; ... } using the 3D BSP CSG engine.
+ */
+function evaluateIntersection3D(itemsList) {
+  if (itemsList.length === 0) return [];
+  let accItems = itemsList[0];
+  for (let i = 1; i < itemsList.length; i++) {
+    const nextGroup = itemsList[i];
+    const nextAcc = [];
+    for (const a of accItems) {
+      if (!a.triangles || a.triangles.length === 0) continue;
+      const boxA = computeBoundingBox(a.triangles);
+      for (const b of nextGroup) {
+        if (!b.triangles || b.triangles.length === 0) continue;
+        const boxB = computeBoundingBox(b.triangles);
+        if (!bboxOverlaps(boxA, boxB)) continue;
+        const polyA = trianglesToCsgPolygons(a.triangles, a.color);
+        const polyB = trianglesToCsgPolygons(b.triangles, a.color);
+        if (polyA.length === 0 || polyB.length === 0) continue;
+        const outTris = csgPolygonsToTriangles(
+          csgIntersectBsp(new CsgNode(polyA), new CsgNode(polyB)).allPolygons()
+        );
+        if (outTris.length > 0) {
+          nextAcc.push({
+            name: a.name,
+            color: a.color,
+            _lockedColor: a._lockedColor,
+            triangles: outTris,
+            profile2D: null,
+            holes2D: []
+          });
+        }
+      }
+    }
+    accItems = nextAcc;
+    if (accItems.length === 0) break;
+  }
+  return accItems;
 }
 
 // ============================================================================
@@ -1505,12 +1882,28 @@ class ScadInterpreter {
       const childStmts = this.getChildStatements(node.child);
       if (childStmts.length === 0) return { items3D: [], polys2D: [] };
 
-      const firstRes = this.evalNode(childStmts[0], this.cloneEnv(env), matrix, activeColor, childrenStack);
+      // Hoist variable assignments and local module/function definitions inside difference()
+      const diffEnv = this.cloneEnv(env);
+      const geoStmts = [];
+      for (const s of childStmts) {
+        if (s.type === 'Assign') {
+          diffEnv.set(s.name, this.evalExpr(s.expr, diffEnv));
+        } else if (s.type === 'ModuleDef') {
+          this.globalModules.set(s.name, s);
+        } else if (s.type === 'FunctionDef') {
+          this.globalFunctions.set(s.name, s);
+        } else {
+          geoStmts.push(s);
+        }
+      }
+      if (geoStmts.length === 0) return { items3D: [], polys2D: [] };
+
+      const firstRes = this.evalNode(geoStmts[0], this.cloneEnv(diffEnv), matrix, activeColor, childrenStack);
       const cutterItems3D = [];
       const cutterPolys2D = [];
 
-      for (let i = 1; i < childStmts.length; i++) {
-        const subRes = this.evalNode(childStmts[i], this.cloneEnv(env), matrix, activeColor, childrenStack);
+      for (let i = 1; i < geoStmts.length; i++) {
+        const subRes = this.evalNode(geoStmts[i], this.cloneEnv(diffEnv), matrix, activeColor, childrenStack);
         cutterItems3D.push(...subRes.items3D);
         cutterPolys2D.push(...subRes.polys2D);
       }
@@ -1521,7 +1914,7 @@ class ScadInterpreter {
         holes: [...(p.holes || []), ...cutterPolys2D.map((cp) => cp.outer || cp)]
       }));
 
-      // 3D difference
+      // True 3D BSP boolean difference: A - (B ∪ C ∪ ...)
       const outItems3D = evaluateDifference3D(firstRes.items3D, cutterItems3D);
       return { items3D: outItems3D, polys2D: outPolys2D };
     }
@@ -1529,7 +1922,26 @@ class ScadInterpreter {
     if (name === 'intersection') {
       const childStmts = this.getChildStatements(node.child);
       if (childStmts.length === 0) return { items3D: [], polys2D: [] };
-      return this.evalNode(childStmts[0], this.cloneEnv(env), matrix, activeColor, childrenStack);
+
+      const intEnv = this.cloneEnv(env);
+      const geoStmts = [];
+      for (const s of childStmts) {
+        if (s.type === 'Assign') {
+          intEnv.set(s.name, this.evalExpr(s.expr, intEnv));
+        } else if (s.type === 'ModuleDef') {
+          this.globalModules.set(s.name, s);
+        } else if (s.type === 'FunctionDef') {
+          this.globalFunctions.set(s.name, s);
+        } else {
+          geoStmts.push(s);
+        }
+      }
+      if (geoStmts.length === 0) return { items3D: [], polys2D: [] };
+
+      const itemGroups = geoStmts.map((st) =>
+        this.evalNode(st, this.cloneEnv(intEnv), matrix, activeColor, childrenStack).items3D
+      );
+      return { items3D: evaluateIntersection3D(itemGroups), polys2D: [] };
     }
 
     if (name === 'hull') {

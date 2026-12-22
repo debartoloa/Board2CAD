@@ -5,6 +5,22 @@ Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/)
 
 ---
 
+## [v1.8.0] - 2026-12-22
+
+### Added
+- **Motore Booleano CSG 3D Reale (BSP-Tree) in `js/workers/openscad.worker.js`:**
+  - Implementato un motore CSG 3D iterativo basato su alberi BSP (`CsgVec`, `CsgPlane`, `CsgPolygon`, `CsgNode`, `csgSubtractBsp`, `csgIntersectBsp`, ispirato all'algoritmo `csg.js` di Evan Wallace, licenza MIT, zero dipendenze esterne).
+  - Ogni operazione `difference() { A; B; C; ... }` esegue ora la vera sottrazione booleana `A - (B ∪ C ∪ ...)` su qualsiasi solido 3D (`cube`, `cylinder`, `sphere`, `hull()` / `box_arrotondato` e `linear_extrude(polygon(...))` traslati/ruotati).
+  - Implementata anche la vera intersezione booleana 3D per `intersection()`.
+
+### Fixed
+- **Fori Laterali, Cavità Interne e Volumi Ruotati (`js/workers/openscad.worker.js`):**
+  - Rimosso il vecchio stub che creava box solidi `#0f172a` (`_Cavity`) al posto di scavare i fori su pareti laterali (Micro-USB, LAN, 4× USB) e volumi di svuotamento inclinati/ruotati (torretta fotocamera).
+  - Hoist automatico delle assegnazioni di variabili (`Assign`) e definizioni locali (`ModuleDef` / `FunctionDef`) all'interno di `difference()` e `intersection()`.
+  - Controllo automatico del segno del volume (`signedVolumeOfTriangles`) per garantire normali esterne coerenti anche dopo trasformazioni `mirror()`/`scale()`.
+
+---
+
 ## [v1.7.2] - 2026-12-01
 
 ### Added
