@@ -16,13 +16,14 @@ import { meshParserService } from './services/meshParserService.js';
 import { geometryFeatureExtractor } from './services/geometryFeatureExtractor.js';
 import { stepBrepExporter } from './services/stepBrepExporter.js';
 
-export const APP_VERSION = 'v1.9.0';
+export const APP_VERSION = 'v1.9.1';
 
 class Board2CADApp {
   constructor() {
     this.worker = null;
     this.workerReqId = 0;
     this.pendingWorkerCallbacks = new Map();
+    this.deferredInstallPrompt = null;
 
     this.currentView = 'gallery';
     this.activeModel = null; // { slug, source, hasLocalOverride, customMeshLocked, meta, scad, stlBuffer, threemfBuffer, previewDataUrl, viewerParts, metrics }
@@ -118,7 +119,8 @@ class Board2CADApp {
       await this.loadModelIntoStudioState(allModels[0].slug, allModels[0].source, false);
     }
 
-    // 9. Registra il Service Worker PWA (sw.js)
+    // 9. Inizializza pulsante "Installa App" e registra il Service Worker PWA (sw.js)
+    this.initInstallPrompt();
     this.registerServiceWorker();
   }
 
@@ -1452,12 +1454,65 @@ class Board2CADApp {
     }, 4500);
   }
 
+  initInstallPrompt() {
+    const installBtn = document.getElementById('btn-install-pwa');
+    if (!installBtn) return;
+
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
+
+    if (isStandalone) {
+      installBtn.hidden = true;
+      return;
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      this.deferredInstallPrompt = e;
+      installBtn.hidden = false;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      this.deferredInstallPrompt = null;
+      installBtn.hidden = true;
+      this.showToast('Board2CAD installata sul dispositivo!', 'success');
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (this.deferredInstallPrompt) {
+        try {
+          this.deferredInstallPrompt.prompt();
+          const { outcome } = await this.deferredInstallPrompt.userChoice;
+          if (outcome === 'accepted') {
+            installBtn.hidden = true;
+          }
+        } catch (err) {
+          console.warn('Install prompt error:', err);
+        } finally {
+          this.deferredInstallPrompt = null;
+        }
+        return;
+      }
+
+      const isIos =
+        /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      if (isIos) {
+        this.showToast('Apri in Safari, tocca Condividi → Aggiungi alla schermata Home.', 'info');
+      } else {
+        this.showToast('Apri il menu del browser (⋮) → Installa app (no incognito).', 'info');
+      }
+    });
+  }
+
   async registerServiceWorker() {
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       try {
-        await navigator.serviceWorker.register(`./sw.js?v=${APP_VERSION}`);
+        await navigator.serviceWorker.register('./sw.js', { scope: './' });
       } catch (err) {
-        console.warn('[PWA] Registrazione Service Worker rimandata:', err);
+        console.warn('SW registration failed:', err);
       }
     }
   }

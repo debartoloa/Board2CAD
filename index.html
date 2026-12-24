@@ -11,21 +11,22 @@
   <meta name="description" content="PWA per generare modelli 3D parametrici (.scad, .stl, .3mf multicolore) di schede elettroniche da foto e quote con AI Vision, OpenSCAD WASM e Three.js.">
   <meta name="theme-color" content="#0b1120">
 
-  <!-- iOS Standalone PWA Meta -->
+  <!-- iOS & Modern Standalone PWA Meta -->
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Board2CAD">
   <link rel="apple-touch-icon" href="./icon-192.png">
 
   <!-- PWA Manifest & Icons -->
-  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 
   <!-- Stylesheets (Vanilla CSS3) -->
-  <link rel="stylesheet" href="./css/variables.css?v=1.9.0">
-  <link rel="stylesheet" href="./css/main.css?v=1.9.0">
-  <link rel="stylesheet" href="./css/viewer.css?v=1.9.0">
+  <link rel="stylesheet" href="./css/variables.css?v=1.9.1">
+  <link rel="stylesheet" href="./css/main.css?v=1.9.1">
+  <link rel="stylesheet" href="./css/viewer.css?v=1.9.1">
 
   <!-- ES Module Import Map (Zero Build Step) -->
   <script type="importmap">
@@ -57,7 +58,7 @@
           <div class="brand-titles">
             <div class="brand-name-row">
               <span class="brand-name">Board2CAD</span>
-              <span class="version-badge" id="app-version-badge">v1.9.0</span>
+              <span class="version-badge" id="app-version-badge">v1.9.1</span>
             </div>
             <span class="brand-subtitle">PCB 3D Parametric Studio · OpenSCAD &amp; 3MF</span>
           </div>
@@ -89,6 +90,10 @@
             <span class="status-dot online"></span>
             <span class="status-label">CAD Ready</span>
           </span>
+          <button type="button" class="btn btn-secondary btn-sm install-app-btn" id="btn-install-pwa" title="Installa Board2CAD come app">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Installa App</span>
+          </button>
           <button type="button" class="icon-btn" id="open-settings-btn" aria-label="Apri impostazioni AI e GitHub" title="Impostazioni AI &amp; GitHub">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="3"/>
@@ -866,6 +871,6 @@
   </div>
 
   <!-- Main Application Entry Point (Vanilla ES6 Module) -->
-  <script type="module" src="./js/app.js?v=1.9.0"></script>
+  <script type="module" src="./js/app.js?v=1.9.1"></script>
 </body>
 </html>

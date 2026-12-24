@@ -5,6 +5,20 @@ Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/)
 
 ---
 
+## [v1.9.1] - 2026-12-24
+
+### Fixed
+- **Conformità PWA GitHub Pages (`manifest.json`, `manifest.webmanifest`, `index.html`, `js/app.js`, `sw.js`):**
+  - Isolati `"id"`, `"start_url"` e `"scope"` su `"/Board2CAD/"` (evitando conflitti di scope tra PWA sullo stesso dominio `github.io`), icone e screenshot convertiti a percorsi relativi (`./icon-192.png`, `./icon-512.png`, `./screenshot-mobile.png`, `./screenshot-desktop.png`) con voci separate `"any"` e `"maskable"` (solo PNG reali).
+  - Collegato `<link rel="manifest" href="./manifest.json">` e aggiunto `<meta name="mobile-web-app-capable" content="yes">` in `index.html`.
+  - Registrazione Service Worker aggiornata a `navigator.serviceWorker.register('./sw.js', { scope: './' })` con logging esplicito `console.warn('SW registration failed:', err)`.
+
+### Added
+- **Pulsante in-app "Installa App" (`index.html`, `js/app.js`):**
+  - Gestione completa di `beforeinstallprompt`, `appinstalled`, occultamento automatico in `display-mode: standalone` / `navigator.standalone === true` e istruzioni di fallback esplicite per iOS/iPadOS e altri browser.
+
+---
+
 ## [v1.9.0] - 2026-12-22
 
 ### Added
