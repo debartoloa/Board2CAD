@@ -1,4 +1,4 @@
-# Board2CAD — Catalogo & Studio 3D OpenSCAD (`v1.11.0`)
+# Board2CAD — Catalogo & Studio 3D OpenSCAD (`v1.12.0`)
 
 **Board2CAD** è una **Progressive Web App (PWA) Mobile-First** progettata per generare automaticamente modelli 3D parametrici (**100% manifold / watertight**) di schede elettroniche (ESP32, Arduino, display TFT/OLED, moduli relè, breakout custom) a partire da foto e quote, compilarli localmente nel browser in **`.stl`** (per Fusion 360 / SolidWorks) e **`.3mf`** (multicolore per Bambu Studio / PrusaSlicer / OrcaSlicer), visualizzarli in anteprima 3D con **Three.js** e archiviarli su **GitHub**.
 

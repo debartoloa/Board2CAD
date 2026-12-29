@@ -5,6 +5,17 @@ Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/)
 
 ---
 
+## [v1.12.0] - 2026-12-29
+
+### Added
+- **Motore OpenSCAD WASM 0.0.4 (OpenForge Engine) + Liberation Fonts (`js/workers/openscad.worker.js`, `assets/fonts/`, `THIRD_PARTY_LICENSES.md`):**
+  - Integrato il compilatore autentico `openscad-wasm@0.0.4` via CDN ESM come motore primario del Web Worker con montaggio locale di **Liberation Fonts 2.1.5** (`assets/fonts/*.ttf`) + `fonts.conf` per supportare nativamente il 100% di OpenSCAD (`difference()`, `hull()`, `minkowski()`, `rotate_extrude()`, `offset()`, `polyhedron()`, `text()`).
+  - Mantenuto il fallback automatico offline sul motore JS AST+BSP CSG se la rete/CDN non è raggiungibile.
+- **Rendering 3D CAD Studio stile OpenForge (`js/components/viewer3d.js`):**
+  - Aggiornato `Viewer3D` con `ACESFilmicToneMapping`, illuminazione studio a 5 punti (inclusa `bottomLight` per fori, tasche e facce inferiori), `flatShading: true`, overlay spigoli nitidi `EdgesGeometry(25°)`, `frameModel()` auto-framing su bounding sphere, griglia adattiva `rebuildHelpers()` e `ResizeObserver`.
+
+---
+
 ## [v1.11.0] - 2026-12-29
 
 ### Changed

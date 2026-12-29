@@ -2852,6 +2852,169 @@ function validateManifoldScad(scadCode = '') {
 }
 
 // ============================================================================
+// 7B. OPENSCAD WASM 0.0.4 ENGINE + LIBERATION FONTS (OpenForge Architecture)
+// Primary 100% authentic OpenSCAD CGAL/Manifold compiler with offline JS fallback
+// ============================================================================
+
+const OPENSCAD_WASM_CDN = 'https://cdn.jsdelivr.net/npm/openscad-wasm@0.0.4/openscad.js';
+const BUNDLED_FONTS = [
+  'LiberationSans-Regular.ttf',
+  'LiberationSans-Bold.ttf',
+  'LiberationSans-Italic.ttf',
+  'LiberationSans-BoldItalic.ttf',
+  'LiberationMono-Regular.ttf'
+];
+
+const FONTS_CONF_XML = `<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <dir>/fonts</dir>
+  <cachedir>/tmp/fontconfig</cachedir>
+  <alias><family>sans-serif</family><prefer><family>Liberation Sans</family></prefer></alias>
+  <alias><family>Arial</family><prefer><family>Liberation Sans</family></prefer></alias>
+  <alias><family>Helvetica</family><prefer><family>Liberation Sans</family></prefer></alias>
+  <alias><family>monospace</family><prefer><family>Liberation Mono</family></prefer></alias>
+  <match target="pattern"><edit name="family" mode="append_last"><string>Liberation Sans</string></edit></match>
+</fontconfig>
+`;
+
+let createOpenSCADWasmFn = null;
+let wasmUnavailableReason = null;
+let loadedWasmFonts = null;
+
+function ensureWasmDir(fs, dirPath) {
+  try { fs.mkdir(dirPath); } catch { /* exists */ }
+}
+
+async function ensureWasmFontsLoaded() {
+  if (loadedWasmFonts) return;
+  loadedWasmFonts = new Map();
+  if (typeof fetch !== 'function' || !self?.location?.href) return;
+
+  await Promise.all(
+    BUNDLED_FONTS.map(async (filename) => {
+      try {
+        const fontUrl = new URL(`../../assets/fonts/${filename}`, self.location.href).href;
+        const res = await fetch(fontUrl);
+        if (!res.ok) return;
+        const buf = new Uint8Array(await res.arrayBuffer());
+        if (buf.byteLength >= 1024) {
+          loadedWasmFonts.set(filename, buf);
+        }
+      } catch {
+        // Non-fatal: fonts optional if offline
+      }
+    })
+  );
+}
+
+function mountWasmFonts(core) {
+  const fs = core.FS;
+  ensureWasmDir(fs, '/fonts');
+  ensureWasmDir(fs, '/etc');
+  ensureWasmDir(fs, '/etc/fonts');
+  ensureWasmDir(fs, '/tmp');
+  ensureWasmDir(fs, '/tmp/fontconfig');
+  fs.writeFile('/fonts/fonts.conf', FONTS_CONF_XML);
+  fs.writeFile('/etc/fonts/fonts.conf', FONTS_CONF_XML);
+  if (loadedWasmFonts) {
+    for (const [filename, bytes] of loadedWasmFonts.entries()) {
+      fs.writeFile(`/fonts/${filename}`, bytes);
+    }
+  }
+}
+
+async function ensureWasmEngineLoaded() {
+  if (createOpenSCADWasmFn) return createOpenSCADWasmFn;
+  if (wasmUnavailableReason) return null;
+  if (typeof self?.location?.href !== 'string') {
+    wasmUnavailableReason = 'Non-browser environment';
+    return null;
+  }
+  try {
+    const mod = await import(OPENSCAD_WASM_CDN);
+    if (mod && typeof mod.createOpenSCAD === 'function') {
+      createOpenSCADWasmFn = mod.createOpenSCAD;
+      return createOpenSCADWasmFn;
+    }
+    wasmUnavailableReason = 'createOpenSCAD non esportata';
+    return null;
+  } catch (err) {
+    wasmUnavailableReason = err?.message || String(err);
+    return null;
+  }
+}
+
+function detectPrimaryScadColor(scadCode = '') {
+  const m = String(scadCode).match(/color\s*\(\s*["'](#[0-9a-fA-F]{6})["']\s*\)/);
+  return m ? m[1] : '#38bdf8';
+}
+
+async function compileWithOpenScadWasm(finalScad) {
+  const [createFn] = await Promise.all([ensureWasmEngineLoaded(), ensureWasmFontsLoaded()]);
+  if (!createFn) {
+    return { available: false, reason: wasmUnavailableReason };
+  }
+
+  const stderrLines = [];
+  const openscad = await createFn({
+    noInitialRun: true,
+    print: () => {},
+    printErr: (text) => {
+      const line = String(text ?? '').trim();
+      if (line) stderrLines.push(line);
+    }
+  });
+
+  const core = openscad.getInstance();
+  if (!core || !core.FS || typeof core.callMain !== 'function') {
+    return { available: false, reason: 'Istanza OpenSCAD WASM non inizializzata.' };
+  }
+
+  mountWasmFonts(core);
+  core.FS.writeFile('/input.scad', finalScad);
+  const exitCode = core.callMain(['/input.scad', '-o', '/output.stl']);
+
+  if (exitCode !== 0) {
+    const relevant = stderrLines.filter(
+      (l) => !/could not initialize localization|geometries in cache|cgal cache|total rendering time/i.test(l)
+    );
+    return {
+      available: true,
+      ok: false,
+      error: relevant.join(' | ') || `OpenSCAD WASM exit code ${exitCode}`
+    };
+  }
+
+  let rawStl;
+  try {
+    rawStl = core.FS.readFile('/output.stl', { encoding: 'binary' });
+  } catch {
+    return {
+      available: true,
+      ok: false,
+      error: 'Nessun file STL generato da OpenSCAD WASM (verifica che lo script produca almeno un solido 3D).'
+    };
+  }
+
+  if (!rawStl || rawStl.byteLength === 0) {
+    return {
+      available: true,
+      ok: false,
+      error: 'OpenSCAD WASM ha generato una mesh vuota (0 byte).'
+    };
+  }
+
+  const stlCopy = new Uint8Array(rawStl.byteLength);
+  stlCopy.set(rawStl);
+  return {
+    available: true,
+    ok: true,
+    stlBuffer: stlCopy.buffer
+  };
+}
+
+// ============================================================================
 // 8. WEB WORKER MESSAGE HANDLER
 // ============================================================================
 
@@ -2929,7 +3092,9 @@ self.onmessage = async (event) => {
       return;
     }
 
-    // ACTION B: Compile arbitrary OpenSCAD script (.scad -> AST -> 3D CSG -> STL & 3MF)
+    // ACTION B: Compile arbitrary OpenSCAD script
+    // Primary: authentic OpenSCAD WASM 0.0.4 (OpenForge Engine) + Liberation Fonts
+    // Fallback: built-in JS AST + 3D BSP CSG engine (offline / non-browser)
     if (action !== 'compile') return;
 
     const finalScad = overrides ? applyParameterOverrides(scadCode, overrides) : scadCode;
@@ -2945,6 +3110,57 @@ self.onmessage = async (event) => {
       return;
     }
 
+    const wasmRes = await compileWithOpenScadWasm(finalScad);
+    if (wasmRes.available) {
+      if (!wasmRes.ok) {
+        self.postMessage({
+          id,
+          ok: false,
+          error: wasmRes.error,
+          validation
+        });
+        return;
+      }
+
+      const primaryColor = detectPrimaryScadColor(finalScad);
+      const parts = parseExternalSTLBuffer(wasmRes.stlBuffer, primaryColor);
+      const allTris = parts.flatMap((p) => p.triangles);
+      if (allTris.length === 0) {
+        throw new Error('OpenSCAD WASM non ha prodotto triangoli validi.');
+      }
+      const bbox = computeBoundingBox(allTris);
+      const threemfBuffer = exportMulticolor3MF(parts);
+      const viewerParts = serializePartsForViewer(parts);
+      const elapsedMs = Math.round(performance.now() - t0);
+
+      self.postMessage(
+        {
+          id,
+          ok: true,
+          scadCode: finalScad,
+          stlBuffer: wasmRes.stlBuffer,
+          threemfBuffer,
+          viewerParts,
+          metrics: {
+            triangles: allTris.length,
+            vertices: allTris.length * 3,
+            elapsedMs,
+            engine: 'OpenSCAD WASM 0.0.4 (OpenForge Engine)',
+            center: [(bbox.minX + bbox.maxX) * 0.5, (bbox.minY + bbox.maxY) * 0.5],
+            dimensions: {
+              length: Number(Math.max(1, bbox.maxX - bbox.minX).toFixed(1)),
+              width: Number(Math.max(1, bbox.maxY - bbox.minY).toFixed(1)),
+              height: Number(Math.max(0.5, bbox.maxZ - bbox.minZ).toFixed(1))
+            }
+          },
+          validation
+        },
+        [wasmRes.stlBuffer, threemfBuffer]
+      );
+      return;
+    }
+
+    // Offline / Non-browser Fallback: Built-in JS AST + 3D BSP CSG Engine
     const tokens = tokenizeScad(finalScad);
     const parser = new ScadParser(tokens);
     const ast = parser.parseProgram();
@@ -2976,7 +3192,7 @@ self.onmessage = async (event) => {
           triangles: totalTriangles,
           vertices: totalTriangles * 3,
           elapsedMs,
-          engine: 'OpenSCAD AST CSG + 3MF Engine',
+          engine: 'OpenSCAD AST+BSP CSG (Offline Fallback)',
           center: [(bbox.minX + bbox.maxX) * 0.5, (bbox.minY + bbox.maxY) * 0.5],
           dimensions: {
             length: Number(Math.max(1, bbox.maxX - bbox.minX).toFixed(1)),
