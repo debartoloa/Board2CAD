@@ -5,6 +5,18 @@ Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/)
 
 ---
 
+## [v1.12.1] - 2026-12-29
+
+### Added
+- **Selezione Automatica Intelligente nel Wizard (`index.html`, `js/components/wizard.js`):**
+  - Il menu a tendina `Modalità / Sorgente Analisi` e l'etichetta del pulsante Step 2 si aggiornano automaticamente in tempo reale in base agli input caricati:
+    - solo foto → `Studia le Foto / Disegno Quotato caricati`
+    - solo codice `.SCAD` incollato o caricato → `Studia il mio Codice .SCAD inserito a sinistra`
+    - foto + codice `.SCAD` → `Studia Foto + Codice .SCAD insieme`
+    - nessun input → `Rilevamento Automatico (Foto o Codice .SCAD)`
+
+---
+
 ## [v1.12.0] - 2026-12-29
 
 ### Added

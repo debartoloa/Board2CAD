@@ -30,6 +30,7 @@ export class WizardComponent {
     this.activeStep = 1;
     this.lastStep3DirectMode = false;
     this.lastClarifiedParameters = null;
+    this.userManuallyPickedPreset = false;
 
     // Elementi DOM Step 1..3
     this.stepperItems = document.querySelectorAll('.wizard-stepper .step-item');
@@ -124,15 +125,30 @@ export class WizardComponent {
         if (this.baseScadInputEl) {
           this.baseScadInputEl.value = text;
         }
-        if (this.presetSelectEl) {
-          this.presetSelectEl.value = 'from-scad';
-        }
         if (this.nameInputEl && !this.nameInputEl.value.trim()) {
           this.nameInputEl.value = file.name.replace(/\.scad$/i, '');
         }
+        this.syncSmartModeSelection();
         if (this.showToast) {
           this.showToast(`File "${file.name}" caricato come codice .SCAD di partenza!`, 'success');
         }
+      });
+    }
+
+    // Rilevamento intelligente automatico quando l'utente incolla o modifica il codice .SCAD
+    if (this.baseScadInputEl) {
+      const onScadChange = () => this.syncSmartModeSelection();
+      this.baseScadInputEl.addEventListener('input', onScadChange);
+      this.baseScadInputEl.addEventListener('change', onScadChange);
+      this.baseScadInputEl.addEventListener('paste', () => setTimeout(onScadChange, 0));
+    }
+
+    // Se l'utente sceglie manualmente un template specifico nel menu, rispetta la sua scelta
+    if (this.presetSelectEl) {
+      this.presetSelectEl.addEventListener('change', () => {
+        const val = this.presetSelectEl.value;
+        const isAutoModeVal = ['auto', 'from-photos', 'from-scad', 'from-both'].includes(val);
+        this.userManuallyPickedPreset = !isAutoModeVal;
       });
     }
 
@@ -141,6 +157,7 @@ export class WizardComponent {
       clearScadBtn.addEventListener('click', () => {
         if (this.baseScadInputEl) this.baseScadInputEl.value = '';
         if (this.scadFileInputEl) this.scadFileInputEl.value = '';
+        this.syncSmartModeSelection();
       });
     }
 
@@ -341,7 +358,49 @@ export class WizardComponent {
       }
     }
     this.renderThumbnails();
+    this.syncSmartModeSelection();
     if (this.fileInputEl) this.fileInputEl.value = '';
+  }
+
+  /**
+   * Aggiorna automaticamente il menu a tendina "Modalità / Sorgente Analisi" in base
+   * a ciò che l'utente ha realmente caricato (solo foto, solo codice .SCAD, entrambi o nessuno).
+   */
+  syncSmartModeSelection() {
+    if (!this.presetSelectEl) return;
+    const hasPhotos = this.uploadedImages.length > 0;
+    const hasScad = (this.baseScadInputEl?.value || '').trim().length > 10;
+
+    if (!hasPhotos && !hasScad) {
+      this.userManuallyPickedPreset = false;
+    }
+
+    if (!this.userManuallyPickedPreset) {
+      if (hasPhotos && hasScad) {
+        this.presetSelectEl.value = 'from-both';
+      } else if (hasScad) {
+        this.presetSelectEl.value = 'from-scad';
+      } else if (hasPhotos) {
+        this.presetSelectEl.value = 'from-photos';
+      } else {
+        this.presetSelectEl.value = 'auto';
+      }
+    }
+
+    // Aggiorna anche l'etichetta del pulsante Step 2 per dare feedback immediato
+    const analyzeSpan = this.analyzeBtn?.querySelector('span');
+    if (analyzeSpan && !this.analyzeBtn.disabled) {
+      if (hasPhotos && hasScad) {
+        this.defaultBtnLabels.analyze = 'Analizza Foto + Codice .SCAD (Step 2)';
+      } else if (hasScad) {
+        this.defaultBtnLabels.analyze = 'Analizza Codice .SCAD & Quote (Step 2)';
+      } else if (hasPhotos) {
+        this.defaultBtnLabels.analyze = 'Analizza Foto & Rileva Quote (Step 2)';
+      } else {
+        this.defaultBtnLabels.analyze = 'Analizza & Verifica Quote / Modifiche (Step 2)';
+      }
+      analyzeSpan.textContent = this.defaultBtnLabels.analyze;
+    }
   }
 
   renderThumbnails() {
@@ -362,6 +421,7 @@ export class WizardComponent {
         const i = Number(btn.dataset.idx);
         this.uploadedImages.splice(i, 1);
         this.renderThumbnails();
+        this.syncSmartModeSelection();
       });
     });
   }
@@ -839,12 +899,14 @@ export class WizardComponent {
     this.generatedModelData = null;
     this.lastStep3DirectMode = false;
     this.lastClarifiedParameters = null;
+    this.userManuallyPickedPreset = false;
     if (this.openStudioBtn) this.openStudioBtn.hidden = true;
     this.renderThumbnails();
     if (this.nameInputEl) this.nameInputEl.value = '';
     if (this.notesInputEl) this.notesInputEl.value = '';
     if (this.baseScadInputEl) this.baseScadInputEl.value = '';
     if (this.scadFileInputEl) this.scadFileInputEl.value = '';
+    this.syncSmartModeSelection();
     this.setWizardStatus('idle');
     this.goToStep(1);
   }
