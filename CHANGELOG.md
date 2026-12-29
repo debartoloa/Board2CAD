@@ -5,6 +5,15 @@ Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/)
 
 ---
 
+## [v1.12.3] - 2026-12-29
+
+### Added
+- **Reset Automatico del Wizard su "Nuovo Modello 3D" & Rilevamento Nome stile OpenForge (`js/app.js`, `js/components/wizard.js`):**
+  - Cliccando su **Nuovo Modello 3D** (da header, hero o barra mobile), il Wizard si azzera automaticamente ripartendo da Step 1 pulito.
+  - Introdotto `extractNameFromScad` (stesse euristiche di OpenForge: nome `.scad`, etichette `Titolo:`/`Nome:`/`Modello:`, prima riga di commento utile o primo `module` principale) che compila automaticamente **Nome Modello 3D** appena si usa **Pulisci & Incolla**, si carica un file `.scad` o si incolla del codice.
+
+---
+
 ## [v1.12.2] - 2026-12-29
 
 ### Added

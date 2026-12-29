@@ -31,6 +31,7 @@ export class WizardComponent {
     this.lastStep3DirectMode = false;
     this.lastClarifiedParameters = null;
     this.userManuallyPickedPreset = false;
+    this.nameWasAutoFilled = false;
 
     // Elementi DOM Step 1..3
     this.stepperItems = document.querySelectorAll('.wizard-stepper .step-item');
@@ -125,9 +126,10 @@ export class WizardComponent {
         if (this.baseScadInputEl) {
           this.baseScadInputEl.value = text;
         }
-        if (this.nameInputEl && !this.nameInputEl.value.trim()) {
-          this.nameInputEl.value = file.name.replace(/\.scad$/i, '');
-        }
+        this.currentAnalysis = null;
+        this.generatedModelData = null;
+        const fallbackBase = file.name.replace(/\.scad$/i, '');
+        this.tryAutoFillNameFromScad(text, fallbackBase, true);
         this.syncSmartModeSelection();
         if (this.showToast) {
           this.showToast(`File "${file.name}" caricato come codice .SCAD di partenza!`, 'success');
@@ -135,9 +137,19 @@ export class WizardComponent {
       });
     }
 
+    // Se l'utente digita manualmente il nome, non sovrascriverlo automaticamente finché non svuota/resetta
+    if (this.nameInputEl) {
+      this.nameInputEl.addEventListener('input', () => {
+        this.nameWasAutoFilled = !this.nameInputEl.value.trim();
+      });
+    }
+
     // Rilevamento intelligente automatico quando l'utente incolla o modifica il codice .SCAD
     if (this.baseScadInputEl) {
-      const onScadChange = () => this.syncSmartModeSelection();
+      const onScadChange = () => {
+        this.syncSmartModeSelection();
+        this.tryAutoFillNameFromScad(this.baseScadInputEl.value, '', false);
+      };
       this.baseScadInputEl.addEventListener('input', onScadChange);
       this.baseScadInputEl.addEventListener('change', onScadChange);
       this.baseScadInputEl.addEventListener('paste', () => setTimeout(onScadChange, 0));
@@ -477,14 +489,130 @@ export class WizardComponent {
       this.baseScadInputEl.value = check.cleaned || rawText.trim();
       this.baseScadInputEl.scrollTop = 0;
     }
+    this.currentAnalysis = null;
+    this.generatedModelData = null;
+    const guessedName = this.tryAutoFillNameFromScad(check.cleaned || rawText.trim(), '', true);
     this.syncSmartModeSelection();
 
     const linesCount = (check.cleaned || rawText.trim()).split(/\r?\n/).length;
     this.setWizardStatus('success', `Codice OpenSCAD incollato (${linesCount} righe)!`, {
       step: 1,
-      detail: 'Modalità impostata automaticamente sul tuo codice .SCAD.'
+      detail: guessedName
+        ? `Nome rilevato automaticamente: "${guessedName}" · Modalità impostata sul codice .SCAD.`
+        : 'Modalità impostata automaticamente sul tuo codice .SCAD.'
     });
-    this.showToast?.(`Codice .SCAD incollato (${linesCount} righe)!`, 'success');
+    this.showToast?.(
+      guessedName ? `Codice .SCAD incollato (${linesCount} righe) · Nome: ${guessedName}` : `Codice .SCAD incollato (${linesCount} righe)!`,
+      'success'
+    );
+  }
+
+  /**
+   * Estrae un probabile nome leggibile dal listato OpenSCAD (stesse euristiche di OpenForge):
+   * 1) riferimento a un file .scad nei commenti iniziali
+   * 2) etichetta esplicita (Title / Titolo / Name / Nome / Model / Modello / Progetto / Oggetto)
+   * 3) prima riga di commento descrittiva utile
+   * 4) fallback: nome del primo module principale non-utility
+   */
+  extractNameFromScad(code = '', fallback = '') {
+    if (typeof code !== 'string' || !code.trim()) return fallback;
+
+    const cleanTitle = (raw = '') =>
+      String(raw)
+        .replace(/\.scad$/i, '')
+        .replace(/^[-=_*#~:|\s]+|[-=_*#~:|\s]+$/g, '')
+        .replace(/\s+/g, ' ')
+        .slice(0, 64)
+        .trim();
+
+    const lines = code.split(/\r?\n/).slice(0, 20);
+    let inBlockComment = false;
+    const commentLines = [];
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+
+      let commentText = null;
+      if (inBlockComment) {
+        commentText = trimmed.replace(/\*\/.*$/, '').replace(/^\*+\s*/, '').trim();
+        if (trimmed.includes('*/')) inBlockComment = false;
+      } else if (trimmed.startsWith('//')) {
+        commentText = trimmed.slice(2).trim();
+      } else if (trimmed.startsWith('/*')) {
+        commentText = trimmed.slice(2).replace(/\*\/.*$/, '').trim();
+        if (!trimmed.includes('*/')) inBlockComment = true;
+      } else {
+        break;
+      }
+
+      if (commentText) commentLines.push(commentText);
+    }
+
+    // 1. Riferimento esplicito a un file .scad
+    for (const c of commentLines) {
+      const m = c.match(/([^\s"'`<>|*?]+\.scad)(?=[\s"'`),;*]|$)/i);
+      if (m) {
+        const base = cleanTitle(m[1].split(/[\\/]/).pop());
+        if (base.length >= 2) return base;
+      }
+    }
+
+    // 2. Titolo/nome con etichetta esplicita
+    const labeledRe =
+      /^(?:title|titolo|name|nome|model|modello|project|progetto|object|oggetto|part|pezzo(?:\s+[a-z0-9]+)?)\s*[:=\-]\s*(.+)$/i;
+    for (const c of commentLines) {
+      const m = c.match(labeledRe);
+      if (m) {
+        const cand = cleanTitle(m[1]);
+        if (cand.length >= 3 && /[a-zA-Z0-9À-ÿ]/.test(cand)) return cand;
+      }
+    }
+
+    // 3. Prima riga di commento descrittiva utile
+    const ignoreRe =
+      /^(?:[-=_*#~./\\|\s]+|(?:author|autore|license|licenza|copyright|date|data|version|versione|url|http|https|todo|fixme|note|nota|warning|attenzione|parametri|parameters|utility|utilità|helper|helpers|config|impostazioni)\b.*|v?\d+(?:\.\d+)+.*)$/i;
+    for (const c of commentLines) {
+      if (ignoreRe.test(c)) continue;
+      if (/^https?:\/\//i.test(c)) continue;
+      if (/^\$f[nas]\s*=/.test(c)) continue;
+      const cand = cleanTitle(c);
+      if (cand.length >= 3 && /[a-zA-ZÀ-ÿ]/.test(cand)) return cand;
+    }
+
+    // 4. Fallback: primo module principale non-utility
+    const modMatches = [...code.matchAll(/^\s*module\s+([a-zA-Z_]\w*)\s*\(/gm)];
+    const genericModRe = /^(?:rounded|rettangolo|box_arrotondato|helper|util|hole|foro|screw|vite|fillet|chamfer|raccordo)/i;
+    for (const mm of modMatches) {
+      const modName = mm[1];
+      if (!genericModRe.test(modName) && modName.length >= 3) {
+        return modName
+          .replace(/[_-]+/g, ' ')
+          .replace(/\b\w/g, (ch) => ch.toUpperCase())
+          .slice(0, 64);
+      }
+    }
+
+    return fallback;
+  }
+
+  /**
+   * Compila automaticamente #board-name-input con il nome estratto dal codice .SCAD
+   * se il campo è vuoto, se era già stato compilato automaticamente, oppure se forceReplace=true.
+   */
+  tryAutoFillNameFromScad(scadCode, fallback = '', forceReplace = false) {
+    if (!this.nameInputEl) return '';
+    const current = (this.nameInputEl.value || '').trim();
+    if (!forceReplace && current && !this.nameWasAutoFilled) {
+      return current;
+    }
+    const guessed = this.extractNameFromScad(scadCode, fallback);
+    if (guessed) {
+      this.nameInputEl.value = guessed;
+      this.nameWasAutoFilled = true;
+      return guessed;
+    }
+    return '';
   }
 
   /**
@@ -1025,6 +1153,7 @@ export class WizardComponent {
     this.lastStep3DirectMode = false;
     this.lastClarifiedParameters = null;
     this.userManuallyPickedPreset = false;
+    this.nameWasAutoFilled = false;
     if (this.openStudioBtn) this.openStudioBtn.hidden = true;
     this.renderThumbnails();
     if (this.nameInputEl) this.nameInputEl.value = '';
