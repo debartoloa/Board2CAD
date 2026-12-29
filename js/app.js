@@ -17,7 +17,7 @@ import { meshParserService } from './services/meshParserService.js';
 import { geometryFeatureExtractor } from './services/geometryFeatureExtractor.js';
 import { stepBrepExporter } from './services/stepBrepExporter.js';
 
-export const APP_VERSION = 'v1.12.1';
+export const APP_VERSION = 'v1.12.2';
 
 class Board2CADApp {
   constructor() {

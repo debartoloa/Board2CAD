@@ -24,9 +24,9 @@
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 
   <!-- Stylesheets (Vanilla CSS3) -->
-  <link rel="stylesheet" href="./css/variables.css?v=1.12.1">
-  <link rel="stylesheet" href="./css/main.css?v=1.12.1">
-  <link rel="stylesheet" href="./css/viewer.css?v=1.12.1">
+  <link rel="stylesheet" href="./css/variables.css?v=1.12.2">
+  <link rel="stylesheet" href="./css/main.css?v=1.12.2">
+  <link rel="stylesheet" href="./css/viewer.css?v=1.12.2">
 
   <!-- ES Module Import Map (Zero Build Step) -->
   <script type="importmap">
@@ -58,7 +58,7 @@
           <div class="brand-titles">
             <div class="brand-name-row">
               <span class="brand-name">Board2CAD</span>
-              <span class="version-badge" id="app-version-badge">v1.12.1</span>
+              <span class="version-badge" id="app-version-badge">v1.12.2</span>
             </div>
             <span class="brand-subtitle">Catalogo &amp; Studio 3D Parametrico · OpenSCAD, STL, 3MF &amp; STEP</span>
           </div>
@@ -225,7 +225,10 @@
               <div class="scad-seed-box" style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-subtle);">
                 <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px;">
                   <h3 class="card-title" style="margin: 0; font-size: 1rem;">2. Hai già un Codice <code>.SCAD</code> di partenza? (Opzionale)</h3>
-                  <div style="display: flex; gap: 6px;">
+                  <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                    <button type="button" class="btn btn-primary btn-xs" id="wizard-paste-scad-btn" title="Verifica gli appunti, pulisce la casella e incolla il codice OpenSCAD">
+                      📋 Pulisci &amp; Incolla
+                    </button>
                     <label class="btn btn-secondary btn-xs" for="wizard-scad-file-input" title="Carica un file .scad dal tuo PC">
                       📂 Carica file .SCAD
                     </label>
@@ -923,6 +926,6 @@
   </div>
 
   <!-- Main Application Entry Point (Vanilla ES6 Module) -->
-  <script type="module" src="./js/app.js?v=1.12.1"></script>
+  <script type="module" src="./js/app.js?v=1.12.2"></script>
 </body>
 </html>
