@@ -1,8 +1,8 @@
 {
   "id": "/Board2CAD/",
-  "name": "Board2CAD — PCB 3D Parametric Studio",
+  "name": "Board2CAD — Catalogo & Studio 3D OpenSCAD",
   "short_name": "Board2CAD",
-  "description": "Generatore parametrico 3D client-side di schede elettroniche (ESP32, Arduino, display, moduli custom) con AI Vision, compilazione locale OpenSCAD WASM (.STL e .3MF multicolore), anteprima Three.js e sincronizzazione GitHub.",
+  "description": "Catalogatore e studio 3D parametrico OpenSCAD per PCB, arredo, utensili, contenitori e meccanica: compilazione locale STL, 3MF multicolore e STEP AP214, anteprima Three.js e sincronizzazione GitHub.",
   "start_url": "/Board2CAD/",
   "scope": "/Board2CAD/",
   "display": "standalone",

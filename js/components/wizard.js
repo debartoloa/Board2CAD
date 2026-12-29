@@ -371,7 +371,7 @@ export class WizardComponent {
    */
   async copyPromptForExternalAI() {
     const name = (this.nameInputEl?.value || '').trim();
-    const category = this.categorySelectEl?.value || 'Custom PCB';
+    const category = this.categorySelectEl?.value || 'Altro / Custom 3D';
     const presetOpt = this.presetSelectEl?.selectedOptions?.[0];
     const presetLabel = presetOpt ? presetOpt.textContent.trim() : 'Rilevamento Automatico';
     const notes = (this.notesInputEl?.value || '').trim();
@@ -410,7 +410,7 @@ export class WizardComponent {
 
     if (this.onPrepareDraftFromPrompt && (name || notes || existingScad || this.uploadedImages.length > 0)) {
       this.onPrepareDraftFromPrompt({
-        name: name || 'Nuova Scheda da Chat AI',
+        name: name || 'Nuovo Modello da Chat AI',
         category,
         notes,
         previewDataUrl: this.uploadedImages[0]?.dataUrl || './icon-512.png'
@@ -470,12 +470,12 @@ export class WizardComponent {
    * Step 2: Esegue l'analisi AI Vision ("Clarification First") con stato UI esplicito e try/catch/finally
    */
   async runStep2Analysis() {
-    const name = (this.nameInputEl?.value || '').trim() || 'Nuova Scheda PCB';
+    const name = (this.nameInputEl?.value || '').trim() || 'Nuovo Modello 3D';
     if (this.nameInputEl && !this.nameInputEl.value) {
       this.nameInputEl.value = name;
     }
 
-    const category = this.categorySelectEl?.value || 'MCU Development Board';
+    const category = this.categorySelectEl?.value || 'Altro / Custom 3D';
     const preset = this.presetSelectEl?.value || 'auto';
     const notes = (this.notesInputEl?.value || '').trim();
     const existingScad = (this.baseScadInputEl?.value || '').trim();
@@ -609,8 +609,8 @@ export class WizardComponent {
     };
 
     try {
-      const name = (this.nameInputEl?.value || 'Scheda Custom 3D').trim() || 'Scheda Custom 3D';
-      const category = this.categorySelectEl?.value || 'MCU Development Board';
+      const name = (this.nameInputEl?.value || 'Modello Custom 3D').trim() || 'Modello Custom 3D';
+      const category = this.categorySelectEl?.value || 'Altro / Custom 3D';
       const preset = this.presetSelectEl?.value || 'auto';
       const notes = (this.notesInputEl?.value || '').trim();
       const existingScad = (this.baseScadInputEl?.value || '').trim();

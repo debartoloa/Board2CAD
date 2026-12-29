@@ -7,8 +7,8 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
 
-  <title>Board2CAD — PCB 3D Parametric Studio</title>
-  <meta name="description" content="PWA per generare modelli 3D parametrici (.scad, .stl, .3mf multicolore) di schede elettroniche da foto e quote con AI Vision, OpenSCAD WASM e Three.js.">
+  <title>Board2CAD — Catalogo &amp; Studio 3D OpenSCAD</title>
+  <meta name="description" content="PWA per catalogare, personalizzare e compilare modelli 3D parametrici OpenSCAD (.scad, .stl, .3mf, .step) per PCB, arredo, utensili, meccanica e stampa 3D.">
   <meta name="theme-color" content="#0b1120">
 
   <!-- iOS & Modern Standalone PWA Meta -->
@@ -24,9 +24,9 @@
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 
   <!-- Stylesheets (Vanilla CSS3) -->
-  <link rel="stylesheet" href="./css/variables.css?v=1.10.0">
-  <link rel="stylesheet" href="./css/main.css?v=1.10.0">
-  <link rel="stylesheet" href="./css/viewer.css?v=1.10.0">
+  <link rel="stylesheet" href="./css/variables.css?v=1.11.0">
+  <link rel="stylesheet" href="./css/main.css?v=1.11.0">
+  <link rel="stylesheet" href="./css/viewer.css?v=1.11.0">
 
   <!-- ES Module Import Map (Zero Build Step) -->
   <script type="importmap">
@@ -58,9 +58,9 @@
           <div class="brand-titles">
             <div class="brand-name-row">
               <span class="brand-name">Board2CAD</span>
-              <span class="version-badge" id="app-version-badge">v1.10.0</span>
+              <span class="version-badge" id="app-version-badge">v1.11.0</span>
             </div>
-            <span class="brand-subtitle">PCB 3D Parametric Studio · OpenSCAD &amp; 3MF</span>
+            <span class="brand-subtitle">Catalogo &amp; Studio 3D Parametrico · OpenSCAD, STL, 3MF &amp; STEP</span>
           </div>
         </div>
 
@@ -68,11 +68,11 @@
         <nav class="desktop-nav" aria-label="Navigazione principale">
           <button type="button" class="nav-pill active" data-nav="gallery">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-            <span>Libreria Modelli</span>
+            <span>Catalogo Modelli</span>
           </button>
           <button type="button" class="nav-pill" data-nav="wizard">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-            <span>Nuova Scheda 3D</span>
+            <span>Nuovo Modello 3D</span>
           </button>
           <button type="button" class="nav-pill" data-nav="studio">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
@@ -113,14 +113,14 @@
       <section class="view-section active" id="view-gallery" aria-labelledby="gallery-heading">
         <div class="hero-banner">
           <div class="hero-text">
-            <div class="hero-eyebrow">ARCHIVIO CAD PARAMETRICO · MANIFOLD 100%</div>
-            <h1 id="gallery-heading">Libreria Schede Elettroniche 3D</h1>
-            <p>Modelli 3D ad alto dettaglio pronti per <strong>Fusion 360 (.STL)</strong>, slicer multicolore <strong>Bambu / Prusa (.3MF)</strong> e personalizzazione parametrica <strong>OpenSCAD (.SCAD)</strong>.</p>
+            <div class="hero-eyebrow">CATALOGO 3D PARAMETRICO OPENSCAD · PCB, ARREDO, UTENSILI &amp; MECCANICA</div>
+            <h1 id="gallery-heading">Catalogo Modelli 3D OpenSCAD</h1>
+            <p>Archivia, personalizza e compila qualsiasi modello scritto in <strong>OpenSCAD (.SCAD)</strong> — schede elettroniche, arredo, utensili, contenitori e ricambi — pronto per <strong>Fusion 360 (.STL / .STEP)</strong> e slicer multicolore <strong>Bambu / Prusa (.3MF)</strong>.</p>
           </div>
           <div class="hero-actions" style="display:flex;flex-wrap:wrap;gap:10px;">
             <button type="button" class="btn btn-primary" id="hero-new-board-btn">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
-              <span>Nuova Scheda da Foto / Quote</span>
+              <span>Nuovo Modello 3D (.SCAD / Foto)</span>
             </button>
             <button type="button" class="btn btn-secondary" id="btn-push-all-models-github" title="Confronta tutti i modelli locali con GitHub e pusha quelli nuovi o più recenti previa conferma">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
@@ -137,13 +137,23 @@
         <div class="gallery-toolbar">
           <div class="search-box">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="search" id="gallery-search-input" placeholder="Cerca scheda (es. Freenove, ESP32-S3, display, relè...)" aria-label="Cerca modello nella libreria">
+            <input type="search" id="gallery-search-input" placeholder="Cerca modello (es. mensola, chiave, staffa, box, ESP32, arredo, utensile...)" aria-label="Cerca modello nel catalogo">
           </div>
           <div class="filter-chips" role="group" aria-label="Filtra per origine modello">
             <button type="button" class="chip active" data-filter="all">Tutti (<span id="count-all">0</span>)</button>
             <button type="button" class="chip" data-filter="repo">Repo GitHub (<span id="count-repo">0</span>)</button>
             <button type="button" class="chip" data-filter="local">Locale IndexedDB (<span id="count-local">0</span>)</button>
           </div>
+        </div>
+
+        <!-- Filtro Rapido Categorie Catalogo -->
+        <div class="filter-chips category-filter-chips" id="gallery-category-chips" role="group" aria-label="Filtra per categoria modello" style="margin-bottom:16px;">
+          <button type="button" class="chip active" data-cat-filter="all">Tutte le Categorie</button>
+          <button type="button" class="chip" data-cat-filter="pcb">PCB &amp; Elettronica</button>
+          <button type="button" class="chip" data-cat-filter="arredo">Arredo &amp; Casa</button>
+          <button type="button" class="chip" data-cat-filter="utensili">Utensili &amp; Officina</button>
+          <button type="button" class="chip" data-cat-filter="contenitori">Contenitori &amp; Meccanica</button>
+          <button type="button" class="chip" data-cat-filter="accessori">Accessori &amp; Altro</button>
         </div>
 
         <!-- Griglia Card Modelli -->
@@ -153,13 +163,13 @@
       </section>
 
       <!-- ================================================================
-           VIEW 2: WIZARD "NUOVA SCHEDA 3D" (3 Step)
+           VIEW 2: WIZARD "NUOVO MODELLO 3D" (3 Step)
            ================================================================ -->
       <section class="view-section" id="view-wizard" aria-labelledby="wizard-heading" hidden>
         <div class="section-header">
           <div>
-            <span class="section-eyebrow">GENERAZIONE ASSISTITA AI VISION &amp; PARAMETRIC ENGINE</span>
-            <h2 id="wizard-heading">Wizard Nuova Scheda 3D</h2>
+            <span class="section-eyebrow">GENERAZIONE &amp; CATALOGAZIONE OPENSCAD · AI VISION O CODICE .SCAD</span>
+            <h2 id="wizard-heading">Wizard Nuovo Modello 3D</h2>
           </div>
           <button type="button" class="btn btn-ghost btn-sm" id="wizard-reset-btn">Ricomincia Wizard</button>
         </div>
@@ -169,8 +179,8 @@
           <li class="step-item active" data-step="1">
             <span class="step-num">1</span>
             <div class="step-info">
-              <strong>Foto &amp; Dati Base</strong>
-              <span>Immagini PCB e note</span>
+              <strong>Foto / .SCAD &amp; Dati</strong>
+              <span>Codice, immagini e note</span>
             </div>
           </li>
           <li class="step-item" data-step="2">
@@ -194,8 +204,8 @@
           <div class="wizard-grid-2col">
             <!-- Colonna Upload Immagini -->
             <div class="card">
-              <h3 class="card-title">1. Foto della Scheda / Disegno Quotato</h3>
-              <p class="card-desc">Carica o scatta foto della vista frontale, posteriore o scheda tecnica quotata. L'AI estrarrà layout, connettori e proporzioni.</p>
+              <h3 class="card-title">1. Foto dell'Oggetto / Disegno Quotato (Opzionale se hai .SCAD)</h3>
+              <p class="card-desc">Carica o scatta foto dell'oggetto (PCB, componente d'arredo, utensile, staffa, contenitore) o un disegno quotato. L'AI estrarrà geometria e proporzioni.</p>
 
               <label class="upload-dropzone" id="wizard-dropzone" for="wizard-file-input">
                 <input type="file" id="wizard-file-input" accept="image/*" multiple capture="environment" hidden>
@@ -240,39 +250,40 @@
 
             <!-- Colonna Informazioni, Richiesta Modifiche & Preset -->
             <div class="card">
-              <h3 class="card-title">3. Identificazione, Quote &amp; Modifiche Richieste</h3>
+              <h3 class="card-title">3. Identificazione, Categoria &amp; Modifiche Richieste</h3>
               <div class="form-group">
-                <label for="board-name-input">Nome Scheda Elettronica *</label>
-                <input type="text" id="board-name-input" placeholder="es. ESP32-S3 Custom Display / Modulo Relè v2" required>
+                <label for="board-name-input">Nome Modello 3D *</label>
+                <input type="text" id="board-name-input" placeholder="es. Staffa Mensola 120mm / Supporto Utensili / Case ESP32" required>
               </div>
 
               <div class="form-row-2col">
                 <div class="form-group">
                   <label for="board-category-select">Categoria</label>
                   <select id="board-category-select">
-                    <option value="HMI / Display MCU">HMI / Display MCU (TFT / OLED)</option>
-                    <option value="MCU Development Board">MCU Development Board (ESP32 / Arduino)</option>
-                    <option value="Relay / Power Module">Modulo Relè / Potenza</option>
-                    <option value="Sensor / Breakout">Sensore / Breakout Board</option>
-                    <option value="Custom PCB">Custom PCB</option>
+                    <option value="PCB &amp; Elettronica">PCB &amp; Elettronica (ESP32, Arduino, Display, Moduli)</option>
+                    <option value="Arredo &amp; Casa">Arredo &amp; Casa (Mensole, Ganci, Organizer, Maniglie)</option>
+                    <option value="Utensili &amp; Officina">Utensili &amp; Officina (Dime, Chiavi, Portautensili, Adattatori)</option>
+                    <option value="Contenitori &amp; Meccanica">Contenitori &amp; Meccanica (Box, Case, Staffe, Ingranaggi)</option>
+                    <option value="Accessori &amp; Gadget">Accessori &amp; Gadget (Supporti, Dock, Targhette)</option>
+                    <option value="Altro / Custom 3D">Altro / Custom 3D</option>
                   </select>
                 </div>
                 <div class="form-group">
-                  <label for="board-preset-select">Modalità / Template Base</label>
+                  <label for="board-preset-select">Modalità / Tipo Modello</label>
                   <select id="board-preset-select">
                     <option value="auto">Rilevamento Automatico (Foto o Codice .SCAD)</option>
                     <option value="from-scad">Parti dal mio Codice .SCAD inserito a sinistra</option>
-                    <option value="esp32-display">Display HMI + ESP32 (USB-C, JST, SD, LCD)</option>
-                    <option value="esp32-devkit">ESP32 / Arduino DevKit (USB-C, 2x Pin Header, WROOM)</option>
-                    <option value="relay-module">Modulo Relè / Attuatore (Morsettiere, Opto, JST)</option>
-                    <option value="sensor-breakout">Sensore Breakout Compatto (QFN, I2C Header, M3)</option>
+                    <option value="enclosure-mech">Contenitore / Case / Staffa Meccanica</option>
+                    <option value="furniture-home">Arredo / Supporto / Organizer Casa</option>
+                    <option value="tool-workshop">Utensile / Dima / Adattatore Officina</option>
+                    <option value="pcb-electronics">Scheda Elettronica / PCB (ESP32, Arduino, Display)</option>
                   </select>
                 </div>
               </div>
 
               <div class="form-group">
                 <label for="board-notes-input">Note Dimensionali o Modifiche da Implementare sul Codice .SCAD</label>
-                <textarea id="board-notes-input" rows="5" placeholder="Se parti da zero: indica dimensioni PCB (es. 86x50 mm), interasse fori, connettori...&#10;Se hai incollato un codice .SCAD: scrivi quali modifiche vuoi implementare (es. 'Cambia PCB a 90x55 mm, sposta la USB-C, aggiungi serigrafia v2.0, correggi compenetrazione manifold 0.05mm')..."></textarea>
+                <textarea id="board-notes-input" rows="5" placeholder="Se parti da zero: indica dimensioni (es. 120×40×15 mm), spessori, fori, raccordi...&#10;Se hai incollato un codice .SCAD: scrivi le modifiche richieste (es. 'Aumenta spessore pareti a 3 mm, aggiungi 2 fori M4, raccorda gli spigoli a 2 mm')..."></textarea>
               </div>
 
               <div class="wizard-status-banner" id="wizard-status-step1" role="status" aria-live="assertive" hidden></div>
@@ -426,7 +437,7 @@
                 <button type="button" class="vp-btn active" data-cam="iso" title="Vista Isometrica">Iso 3D</button>
                 <button type="button" class="vp-btn" data-cam="top" title="Vista Superiore (Top)">Top</button>
                 <button type="button" class="vp-btn" data-cam="front" title="Vista Frontale">Front</button>
-                <button type="button" class="vp-btn" data-cam="bottom" title="Vista Inferiore (Retro PCB)">Bottom</button>
+                <button type="button" class="vp-btn" data-cam="bottom" title="Vista Inferiore (Bottom)">Bottom</button>
               </div>
               <div class="render-toggles">
                 <button type="button" class="vp-btn active" id="toggle-color-mode-btn" title="Alterna vista 3MF Multicolore / STL Monocolore">
@@ -711,11 +722,11 @@
     <nav class="bottom-nav" aria-label="Navigazione mobile">
       <button type="button" class="bottom-nav-item active" data-nav="gallery">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-        <span>Libreria</span>
+        <span>Catalogo</span>
       </button>
       <button type="button" class="bottom-nav-item" data-nav="wizard">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-        <span>Nuova 3D</span>
+        <span>Nuovo 3D</span>
       </button>
       <button type="button" class="bottom-nav-item" data-nav="studio">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
@@ -910,6 +921,6 @@
   </div>
 
   <!-- Main Application Entry Point (Vanilla ES6 Module) -->
-  <script type="module" src="./js/app.js?v=1.10.0"></script>
+  <script type="module" src="./js/app.js?v=1.11.0"></script>
 </body>
 </html>

@@ -595,7 +595,7 @@ export class RemixComponent {
         meta: {
           slug,
           name: `${this._getBaseName()} (Remix)`,
-          category: 'Custom PCB',
+          category: 'Altro / Custom 3D',
           description: userInstructions || `Remix parametrico OpenSCAD generato da ${this.parsedMesh.fileName}`,
           dimensions: dims,
           tags: ['Remix', 'OpenSCAD', 'Manifold', 'STL', '3MF'],

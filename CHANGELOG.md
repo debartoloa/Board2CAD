@@ -5,6 +5,16 @@ Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/)
 
 ---
 
+## [v1.11.0] - 2026-12-29
+
+### Changed
+- **Restyling GUI come Catalogo Universale Modelli 3D OpenSCAD (`index.html`, `js/components/gallery.js`, `js/components/wizard.js`, `js/components/remix.js`, `js/app.js`, `manifest.json`):**
+  - Aggiornati titoli, sottotitoli, descrizioni, placeholder e navigazione da soli PCB/schede elettroniche a **Catalogo & Studio 3D Parametrico OpenSCAD** per qualsiasi oggetto (PCB & Elettronica, Arredo & Casa, Utensili & Officina, Contenitori & Meccanica, Accessori & Gadget, Altro / Custom 3D).
+  - Aggiunti chip di filtro rapido per **Categoria** nella schermata Catalogo Modelli (`Tutte`, `PCB & Elettronica`, `Arredo & Casa`, `Utensili & Officina`, `Contenitori & Meccanica`, `Accessori & Altro`) con badge categoria visibile su ogni card.
+  - Aggiornate le categorie nel Wizard e nell'editor `meta.json` dello Studio 3D (con `<datalist>` suggerimenti rapidi) e le etichette tecniche (`Note Tecniche / Materiale / Stampa 3D`).
+
+---
+
 ## [v1.10.0] - 2026-12-29
 
 ### Added

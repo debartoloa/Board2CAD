@@ -17,7 +17,7 @@ import { meshParserService } from './services/meshParserService.js';
 import { geometryFeatureExtractor } from './services/geometryFeatureExtractor.js';
 import { stepBrepExporter } from './services/stepBrepExporter.js';
 
-export const APP_VERSION = 'v1.10.0';
+export const APP_VERSION = 'v1.11.0';
 
 class Board2CADApp {
   constructor() {
@@ -61,7 +61,8 @@ class Board2CADApp {
     this.gallery = new GalleryComponent({
       gridEl: document.getElementById('gallery-grid'),
       searchInputEl: document.getElementById('gallery-search-input'),
-      filterChips: document.querySelectorAll('.filter-chips .chip'),
+      filterChips: document.querySelectorAll('.gallery-toolbar .filter-chips .chip'),
+      categoryChips: document.querySelectorAll('#gallery-category-chips .chip'),
       countAllEl: document.getElementById('count-all'),
       countRepoEl: document.getElementById('count-repo'),
       countLocalEl: document.getElementById('count-local'),
@@ -831,14 +832,22 @@ class Board2CADApp {
           </div>
 
           <div class="form-group" style="margin-bottom:8px;">
-            <label for="fm-meta-name">Nome Componente</label>
+            <label for="fm-meta-name">Nome Modello 3D</label>
             <input type="text" id="fm-meta-name" value="${this.escapeAttr(meta.name || '')}">
           </div>
 
           <div class="form-row-2col" style="margin-bottom:8px;">
             <div class="form-group" style="margin-bottom:0;">
               <label for="fm-meta-category">Categoria</label>
-              <input type="text" id="fm-meta-category" value="${this.escapeAttr(meta.category || '')}">
+              <input type="text" id="fm-meta-category" list="fm-category-datalist" value="${this.escapeAttr(meta.category || '')}" placeholder="es. Arredo &amp; Casa, Utensili, PCB...">
+              <datalist id="fm-category-datalist">
+                <option value="PCB &amp; Elettronica"></option>
+                <option value="Arredo &amp; Casa"></option>
+                <option value="Utensili &amp; Officina"></option>
+                <option value="Contenitori &amp; Meccanica"></option>
+                <option value="Accessori &amp; Gadget"></option>
+                <option value="Altro / Custom 3D"></option>
+              </datalist>
             </div>
             <div class="form-group" style="margin-bottom:0;">
               <label for="fm-meta-tags">Tag (separati da virgola)</label>
@@ -847,17 +856,17 @@ class Board2CADApp {
           </div>
 
           <div class="form-group" style="margin-bottom:8px;">
-            <label for="fm-meta-desc">Descrizione Scheda</label>
+            <label for="fm-meta-desc">Descrizione Modello</label>
             <textarea id="fm-meta-desc" rows="2">${this.escapeAttr(meta.description || '')}</textarea>
           </div>
 
           <div class="form-group" style="margin-bottom:8px;">
-            <label for="fm-meta-hw">Specifiche Hardware &amp; Pinout</label>
+            <label for="fm-meta-hw">Note Tecniche / Materiale / Stampa 3D</label>
             <textarea id="fm-meta-hw" rows="2">${this.escapeAttr(meta.hardwareNotes || '')}</textarea>
           </div>
 
           <button type="button" class="btn btn-primary btn-sm btn-block" id="fm-apply-meta-btn">
-            Applica &amp; Salva Modifiche Componente
+            Applica &amp; Salva Modifiche Modello
           </button>
         </div>
       </div>
@@ -1216,8 +1225,8 @@ class Board2CADApp {
         this.showToast('Inserisci prima un codice .SCAD nell\'editor.', 'warning');
         return;
       }
-      const suggestedName = `${this.activeModel?.meta?.name || 'Nuova Scheda'} Custom`;
-      const newName = window.prompt('Inserisci il nome della nuova scheda da salvare in Libreria:', suggestedName);
+      const suggestedName = `${this.activeModel?.meta?.name || 'Nuovo Modello'} Custom`;
+      const newName = window.prompt('Inserisci il nome del nuovo modello 3D da salvare nel Catalogo:', suggestedName);
       if (!newName || !newName.trim()) return;
 
       const cleanName = newName.trim();
