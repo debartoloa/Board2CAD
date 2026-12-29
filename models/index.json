@@ -1,7 +1,33 @@
 {
   "version": "1.0.0",
-  "updatedAt": "2026-11-23T18:43:51.506Z",
+  "updatedAt": "2026-12-29T16:13:24.178Z",
   "models": [
+    {
+      "slug": "vapo-dock",
+      "name": "Vapo Dock",
+      "category": "Arredo & Casa",
+      "dimensions": {
+        "length": 152,
+        "width": 93,
+        "height": 52
+      },
+      "description": "Codice OpenSCAD di partenza rilevato (138 righe, PCB 68.6 × 53.4 mm). Verifica o modifica le quote estratte dallo script prima della compilazione 3D:",
+      "tags": [
+        "OpenSCAD",
+        "Manifold",
+        "STL",
+        "3MF",
+        "Arredo"
+      ],
+      "preview": "./models/vapo-dock/preview.png",
+      "files": {
+        "scad": "./models/vapo-dock/model.scad",
+        "stl": "./models/vapo-dock/model.stl",
+        "threemf": "./models/vapo-dock/model.3mf",
+        "meta": "./models/vapo-dock/meta.json"
+      },
+      "updatedAt": "2026-12-29T16:13:24.178Z"
+    },
     {
       "slug": "arduino-uno",
       "name": "Arduino Uno",
