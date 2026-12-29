@@ -1,7 +1,33 @@
 {
   "version": "1.0.0",
-  "updatedAt": "2026-12-29T16:21:23.864Z",
+  "updatedAt": "2026-12-29T16:49:50.301Z",
   "models": [
+    {
+      "slug": "attrezzo-capelli-topsy-piccolo",
+      "name": "Attrezzo capelli TOPSY piccolo",
+      "category": "Accessori & Gadget",
+      "dimensions": {
+        "length": 27.3,
+        "width": 144,
+        "height": 2.8
+      },
+      "description": "Codice OpenSCAD di partenza rilevato (88 righe, PCB 68.6 × 53.4 mm). Verifica o modifica le quote estratte dallo script prima della compilazione 3D:",
+      "tags": [
+        "OpenSCAD",
+        "Manifold",
+        "STL",
+        "3MF",
+        "Accessori"
+      ],
+      "preview": "./models/attrezzo-capelli-topsy-piccolo/preview.png",
+      "files": {
+        "scad": "./models/attrezzo-capelli-topsy-piccolo/model.scad",
+        "stl": "./models/attrezzo-capelli-topsy-piccolo/model.stl",
+        "threemf": "./models/attrezzo-capelli-topsy-piccolo/model.3mf",
+        "meta": "./models/attrezzo-capelli-topsy-piccolo/meta.json"
+      },
+      "updatedAt": "2026-12-29T16:49:50.301Z"
+    },
     {
       "slug": "vapo-dock",
       "name": "Vapo Dock",
