@@ -5,6 +5,14 @@ Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/)
 
 ---
 
+## [v1.12.2] - 2026-12-29
+
+### Added
+- **Pulsante "📋 Pulisci & Incolla" con Validazione OpenSCAD negli Appunti (`index.html`, `js/components/wizard.js`):**
+  - Aggiunto il pulsante `#wizard-paste-scad-btn` nella sezione `.SCAD` dello Wizard: legge gli appunti prima di svuotare la casella, verifica tramite le euristiche OpenForge (`validateScadClipboard`) che sia realmente codice OpenSCAD (rifiutando appunti vuoti, URL, HTML/XML/SVG, JSON, JS/TS, Python o SQL con messaggio d'errore esplicito senza cancellare il codice esistente), pulisce e incolla il listato aggiornando automaticamente la modalità nel menu a tendina.
+
+---
+
 ## [v1.12.1] - 2026-12-29
 
 ### Added

@@ -152,6 +152,11 @@ export class WizardComponent {
       });
     }
 
+    const pasteScadBtn = document.getElementById('wizard-paste-scad-btn');
+    if (pasteScadBtn) {
+      pasteScadBtn.addEventListener('click', () => this.pasteScadFromClipboard());
+    }
+
     const clearScadBtn = document.getElementById('wizard-clear-scad-btn');
     if (clearScadBtn) {
       clearScadBtn.addEventListener('click', () => {
@@ -360,6 +365,126 @@ export class WizardComponent {
     this.renderThumbnails();
     this.syncSmartModeSelection();
     if (this.fileInputEl) this.fileInputEl.value = '';
+  }
+
+  /**
+   * Valida che il testo negli appunti sia davvero codice OpenSCAD (.scad) prima di sostituire la casella
+   * (stesse euristiche di OpenForge: esclude vuoto, URL, HTML/XML/SVG, JSON, JS/TS/Python/SQL).
+   */
+  validateScadClipboard(rawText) {
+    if (typeof rawText !== 'string' || rawText.trim().length === 0) {
+      return { valid: false, reason: 'Gli appunti sono vuoti.' };
+    }
+
+    // Estrae eventuale codice dentro fence markdown ```openscad ... ```
+    let text = rawText.trim();
+    const fenceMatch = text.match(/```(?:openscad|scad)?\s*([\s\S]*?)```/i);
+    if (fenceMatch && fenceMatch[1] && fenceMatch[1].trim()) {
+      text = fenceMatch[1].trim();
+    }
+
+    if (/^https?:\/\/\S+$/i.test(text)) {
+      return { valid: false, reason: 'Gli appunti contengono un URL, non un listato OpenSCAD.' };
+    }
+
+    if (/^(?:<!doctype\s+html|<html|<body|<head|<div|<span|<svg|<\?xml)/i.test(text)) {
+      return { valid: false, reason: 'Gli appunti contengono HTML/XML/SVG, non codice OpenSCAD.' };
+    }
+
+    if (
+      (text.startsWith('{') && text.endsWith('}')) ||
+      (text.startsWith('[') && text.endsWith(']'))
+    ) {
+      try {
+        JSON.parse(text);
+        return { valid: false, reason: 'Gli appunti contengono dati JSON, non codice OpenSCAD.' };
+      } catch {
+        // Non è JSON valido, prosegue verifica OpenSCAD
+      }
+    }
+
+    const nonScadPatterns = [
+      { re: /\b(?:console\.log|document\.getElementById|window\.addEventListener)\s*\(/, label: 'JavaScript' },
+      { re: /^\s*(?:const|let|var)\s+[a-zA-Z_$][\w$]*\s*=/m, label: 'JavaScript/TypeScript' },
+      { re: /^\s*(?:def\s+[a-zA-Z_]\w*\s*\(|from\s+[\w.]+\s+import\s+)/m, label: 'Python' },
+      { re: /^\s*(?:SELECT|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM)\b/im, label: 'SQL' }
+    ];
+    for (const { re, label } of nonScadPatterns) {
+      if (re.test(text)) {
+        return { valid: false, reason: `Il contenuto sembra codice ${label}, non OpenSCAD (.scad).` };
+      }
+    }
+
+    const scadKeywordCallRe =
+      /\b(?:cube|sphere|cylinder|polyhedron|square|circle|polygon|union|difference|intersection|hull|minkowski|translate|rotate|scale|mirror|multmatrix|color|offset|linear_extrude|rotate_extrude|projection|render|resize|surface|echo|assert|import|text)\s*\(/;
+    const scadDeclRe = /^\s*(?:module|function)\s+[a-zA-Z_]\w*\s*\(/m;
+    const scadIncludeRe = /^\s*(?:include|use)\s*<[^>]+>/m;
+    const scadSpecialVarRe = /\$f[nas]\s*=/;
+    const scadAssignmentRe = /^\s*[a-zA-Z_]\w*\s*=\s*[^;=\n]+;/m;
+
+    if (
+      scadKeywordCallRe.test(text) ||
+      scadDeclRe.test(text) ||
+      scadIncludeRe.test(text) ||
+      scadSpecialVarRe.test(text)
+    ) {
+      return { valid: true, cleaned: text, reason: 'Codice OpenSCAD rilevato.' };
+    }
+
+    if (scadAssignmentRe.test(text) && (text.includes(';') || text.includes('//') || text.includes('/*'))) {
+      return { valid: true, cleaned: text, reason: 'Assegnazioni OpenSCAD rilevate.' };
+    }
+
+    return {
+      valid: false,
+      reason: 'Gli appunti non contengono codice OpenSCAD valido (nessuna primitiva, modulo, include o assegnazione rilevata).'
+    };
+  }
+
+  /**
+   * Pulsante "Pulisci & Incolla": verifica gli appunti prima di svuotare il campo .SCAD.
+   * Se gli appunti non contengono codice OpenSCAD valido, mantiene intatto il campo e mostra errore esplicito.
+   */
+  async pasteScadFromClipboard() {
+    if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+      const msg = 'Lettura automatica degli appunti non supportata dal browser (usa HTTPS o incolla manualmente con Ctrl+V).';
+      this.setWizardStatus('error', msg, { step: 1, hidePromptFallback: true });
+      this.showToast?.(msg, 'error');
+      return;
+    }
+
+    let rawText = '';
+    try {
+      rawText = await navigator.clipboard.readText();
+    } catch (err) {
+      const msg = `Accesso agli appunti negato dal browser (${err?.name || 'Permesso negato'}). Consenti la lettura degli appunti oppure incolla con Ctrl+V.`;
+      this.setWizardStatus('error', msg, { step: 1, hidePromptFallback: true });
+      this.showToast?.(msg, 'error');
+      return;
+    }
+
+    const check = this.validateScadClipboard(rawText);
+    if (!check.valid) {
+      this.setWizardStatus('error', `Pulisci & Incolla annullato: ${check.reason}`, {
+        step: 1,
+        hidePromptFallback: true
+      });
+      this.showToast?.(`Appunti non validi: ${check.reason}`, 'error');
+      return;
+    }
+
+    if (this.baseScadInputEl) {
+      this.baseScadInputEl.value = check.cleaned || rawText.trim();
+      this.baseScadInputEl.scrollTop = 0;
+    }
+    this.syncSmartModeSelection();
+
+    const linesCount = (check.cleaned || rawText.trim()).split(/\r?\n/).length;
+    this.setWizardStatus('success', `Codice OpenSCAD incollato (${linesCount} righe)!`, {
+      step: 1,
+      detail: 'Modalità impostata automaticamente sul tuo codice .SCAD.'
+    });
+    this.showToast?.(`Codice .SCAD incollato (${linesCount} righe)!`, 'success');
   }
 
   /**
