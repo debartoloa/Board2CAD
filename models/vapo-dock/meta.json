@@ -1,0 +1,26 @@
+{
+  "slug": "vapo-dock",
+  "name": "Vapo Dock",
+  "category": "Arredo & Casa",
+  "description": "Codice OpenSCAD di partenza rilevato (138 righe, PCB 68.6 × 53.4 mm). Verifica o modifica le quote estratte dallo script prima della compilazione 3D:",
+  "hardwareNotes": "Script OpenSCAD fornito dall'utente",
+  "dimensions": {
+    "length": 152,
+    "width": 93,
+    "height": 52
+  },
+  "mountingHoles": {
+    "diameter": 3.2,
+    "pitchX": 146,
+    "pitchY": 87
+  },
+  "tags": [
+    "OpenSCAD",
+    "Manifold",
+    "STL",
+    "3MF",
+    "Arredo"
+  ],
+  "createdAt": "2026-12-29T16:10:22.440Z",
+  "updatedAt": "2026-12-29T16:10:22.440Z"
+}
