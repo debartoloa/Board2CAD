@@ -1,7 +1,33 @@
 {
   "version": "1.0.0",
-  "updatedAt": "2026-12-29T16:49:50.301Z",
+  "updatedAt": "2026-12-29T16:51:28.104Z",
   "models": [
+    {
+      "slug": "nuovo-modello-3d",
+      "name": "Nuovo Modello 3D",
+      "category": "Accessori & Gadget",
+      "dimensions": {
+        "length": 45.5,
+        "width": 195,
+        "height": 3.4
+      },
+      "description": "Codice OpenSCAD di partenza rilevato (88 righe, PCB 68.6 × 53.4 mm). Verifica o modifica le quote estratte dallo script prima della compilazione 3D:",
+      "tags": [
+        "OpenSCAD",
+        "Manifold",
+        "STL",
+        "3MF",
+        "Accessori"
+      ],
+      "preview": "./models/nuovo-modello-3d/preview.png",
+      "files": {
+        "scad": "./models/nuovo-modello-3d/model.scad",
+        "stl": "./models/nuovo-modello-3d/model.stl",
+        "threemf": "./models/nuovo-modello-3d/model.3mf",
+        "meta": "./models/nuovo-modello-3d/meta.json"
+      },
+      "updatedAt": "2026-12-29T16:51:28.104Z"
+    },
     {
       "slug": "attrezzo-capelli-topsy-piccolo",
       "name": "Attrezzo capelli TOPSY piccolo",
