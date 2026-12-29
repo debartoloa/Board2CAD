@@ -1,0 +1,26 @@
+{
+  "slug": "starfinder",
+  "name": "StarFinder",
+  "category": "Custom PCB",
+  "description": "Codice OpenSCAD di partenza rilevato (193 righe, PCB 68.6 × 53.4 mm). Verifica o modifica le quote estratte dallo script prima della compilazione 3D:",
+  "hardwareNotes": "Script OpenSCAD fornito dall'utente",
+  "dimensions": {
+    "length": 91,
+    "width": 62,
+    "height": 55
+  },
+  "mountingHoles": {
+    "diameter": 3.2,
+    "pitchX": 85,
+    "pitchY": 56
+  },
+  "tags": [
+    "OpenSCAD",
+    "Manifold",
+    "STL",
+    "3MF",
+    "Custom"
+  ],
+  "createdAt": "2026-12-22T13:34:18.686Z",
+  "updatedAt": "2026-12-22T13:34:18.724Z"
+}
