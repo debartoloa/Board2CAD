@@ -24,9 +24,9 @@
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 
   <!-- Stylesheets (Vanilla CSS3) -->
-  <link rel="stylesheet" href="./css/variables.css?v=1.9.1">
-  <link rel="stylesheet" href="./css/main.css?v=1.9.1">
-  <link rel="stylesheet" href="./css/viewer.css?v=1.9.1">
+  <link rel="stylesheet" href="./css/variables.css?v=1.10.0">
+  <link rel="stylesheet" href="./css/main.css?v=1.10.0">
+  <link rel="stylesheet" href="./css/viewer.css?v=1.10.0">
 
   <!-- ES Module Import Map (Zero Build Step) -->
   <script type="importmap">
@@ -58,7 +58,7 @@
           <div class="brand-titles">
             <div class="brand-name-row">
               <span class="brand-name">Board2CAD</span>
-              <span class="version-badge" id="app-version-badge">v1.9.1</span>
+              <span class="version-badge" id="app-version-badge">v1.10.0</span>
             </div>
             <span class="brand-subtitle">PCB 3D Parametric Studio · OpenSCAD &amp; 3MF</span>
           </div>
@@ -122,7 +122,11 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
               <span>Nuova Scheda da Foto / Quote</span>
             </button>
-            <button type="button" class="btn btn-secondary" id="open-smart-push-btn" title="Seleziona file/cartelle CAD locali e pusha solo quelli nuovi o più recenti su GitHub">
+            <button type="button" class="btn btn-secondary" id="btn-push-all-models-github" title="Confronta tutti i modelli locali con GitHub e pusha quelli nuovi o più recenti previa conferma">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+              <span>Pusha Tutti i Modelli</span>
+            </button>
+            <button type="button" class="btn btn-outline" id="open-smart-push-btn" title="Seleziona file/cartelle CAD dal disco locale e pusha solo quelli nuovi o più recenti su GitHub">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
               <span>Smart Push CAD</span>
             </button>
@@ -406,9 +410,9 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
               <span>Salva su Disco</span>
             </button>
-            <button type="button" class="btn btn-primary btn-sm" id="btn-push-github" title="Esegui commit diretto in models/<slug>/ sul repository GitHub">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-push-github" title="Pusha solo questo modello in models/<slug>/ sul repository GitHub (chiede conferma se esiste già)">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
-              <span>Salva su GitHub</span>
+              <span>Pusha Modello su GitHub</span>
             </button>
           </div>
         </div>
@@ -866,11 +870,46 @@
       </div>
     </div>
 
+    <!-- ================================================================
+         MODAL PUSHA TUTTI I MODELLI SU GITHUB (Confronto & Conferma Sovrascrittura)
+         ================================================================ -->
+    <div class="modal-backdrop" id="push-all-models-modal" role="dialog" aria-modal="true" aria-labelledby="push-all-title" hidden>
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <span class="section-eyebrow">SINCRONIZZAZIONE LIBRERIA MODELLI → GITHUB</span>
+            <h3 id="push-all-title">Pusha Tutti i Modelli su GitHub</h3>
+          </div>
+          <button type="button" class="icon-btn" id="close-push-all-btn" aria-label="Chiudi">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <p class="settings-hint">Repository target: <strong id="pam-repo-label">debartoloa/Board2CAD · main</strong></p>
+
+          <div class="wizard-status-banner" id="pam-status-banner" role="status" aria-live="assertive" hidden></div>
+          <div class="remix-diag-item" id="pam-overwrite-warning" style="margin-bottom:10px;" hidden></div>
+
+          <div id="pam-results-wrap" hidden>
+            <h4 class="remix-subhead">Modelli Locali Confrontati con il Repository GitHub</h4>
+            <div class="sp-results-list" id="pam-results-list"></div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" id="pam-cancel-btn">Chiudi</button>
+            <div class="modal-footer-right">
+              <button type="button" class="btn btn-secondary" id="pam-refresh-btn">🔄 Ricontrolla</button>
+              <button type="button" class="btn btn-primary" id="pam-confirm-push-btn" disabled>🚀 Pusha Modelli Selezionati</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Toast Notifications Container -->
     <div class="toast-container" id="toast-container" aria-live="polite"></div>
   </div>
 
   <!-- Main Application Entry Point (Vanilla ES6 Module) -->
-  <script type="module" src="./js/app.js?v=1.9.1"></script>
+  <script type="module" src="./js/app.js?v=1.10.0"></script>
 </body>
 </html>

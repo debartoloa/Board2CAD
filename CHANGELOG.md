@@ -5,6 +5,21 @@ Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/)
 
 ---
 
+## [v1.10.0] - 2026-12-29
+
+### Added
+- **Pulsante & Modale "Pusha Tutti i Modelli su GitHub" (`index.html`, `js/components/pushAllModels.js`, `js/services/githubService.js`):**
+  - Aggiunto nella Libreria Modelli il pulsante `#btn-push-all-models-github` che confronta tutti i modelli locali (IndexedDB) con `models/index.json` su GitHub, classificandoli in `NUOVO`, `PIÙ RECENTE` e `ALLINEATO`.
+  - Mostra un avviso esplicito e chiede conferma prima di sovrascrivere i modelli più recenti sul repository remoto, con selezione tramite checkbox, avanzamento live e diagnostica errori persistente.
+- **Push Singolo Modello con Conferma Sovrascrittura (`index.html`, `js/app.js`, `js/services/githubService.js`):**
+  - Nello Studio 3D (quando apri un singolo modello), il pulsante **`Pusha Modello su GitHub`** verifica prima se `models/<slug>/` esiste già sul repo remoto e chiede conferma esplicita prima di sovrascriverlo.
+
+### Fixed
+- **Decodifica UTF-8 Base64 in `githubService.js`:**
+  - Introdotto `decodeBase64Utf8` per leggere `models/index.json` da GitHub preservando correttamente caratteri accentati e simboli (`°`, `×`, `"`).
+
+---
+
 ## [v1.9.1] - 2026-12-24
 
 ### Fixed

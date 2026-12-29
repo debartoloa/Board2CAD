@@ -12,11 +12,12 @@ import { WizardComponent } from './components/wizard.js';
 import { SettingsComponent } from './components/settings.js';
 import { RemixComponent } from './components/remix.js';
 import { SmartPushComponent } from './components/smartPush.js';
+import { PushAllModelsComponent } from './components/pushAllModels.js';
 import { meshParserService } from './services/meshParserService.js';
 import { geometryFeatureExtractor } from './services/geometryFeatureExtractor.js';
 import { stepBrepExporter } from './services/stepBrepExporter.js';
 
-export const APP_VERSION = 'v1.9.1';
+export const APP_VERSION = 'v1.10.0';
 
 class Board2CADApp {
   constructor() {
@@ -33,6 +34,7 @@ class Board2CADApp {
     this.wizard = null;
     this.remix = null;
     this.smartPush = null;
+    this.pushAllModels = null;
     this.settings = null;
   }
 
@@ -107,6 +109,17 @@ class Board2CADApp {
     });
     document.getElementById('open-smart-push-btn')?.addEventListener('click', () => {
       this.smartPush?.open();
+    });
+
+    // 6c. Inizializza la Modale "Pusha Tutti i Modelli su GitHub"
+    this.pushAllModels = new PushAllModelsComponent({
+      modalEl: document.getElementById('push-all-models-modal'),
+      onOpenSettings: () => this.settings.open(),
+      onPushComplete: () => this.refreshGallery(),
+      showToast: (msg, type) => this.showToast(msg, type)
+    });
+    document.getElementById('btn-push-all-models-github')?.addEventListener('click', () => {
+      this.pushAllModels?.open();
     });
 
     // 7. Collega eventi UI globali (navigazione tab, controlli Studio 3D, download, salvataggio disco e GitHub Push)
@@ -1366,8 +1379,26 @@ class Board2CADApp {
       const btn = document.getElementById('btn-push-github');
       const origHtml = btn.innerHTML;
       btn.disabled = true;
+      btn.textContent = '⏳ Verifica modello su GitHub...';
 
       try {
+        const remoteStatus = await githubService.checkSingleModelRemoteStatus(this.activeModel);
+        if (remoteStatus.exists) {
+          const remoteInfo = remoteStatus.remoteUpdatedAt
+            ? ` (aggiornato il ${new Date(remoteStatus.remoteUpdatedAt).toLocaleString('it-IT')})`
+            : '';
+          const newerNote = remoteStatus.isLocalNewer
+            ? 'La tua versione locale è più recente.'
+            : 'Attenzione: la versione su GitHub risulta recente quanto o più di quella locale.';
+          const ok = window.confirm(
+            `Il modello "${this.activeModel.meta?.name || this.activeModel.slug}" (models/${this.activeModel.slug}/) esiste già su GitHub${remoteInfo}.\n${newerNote}\n\nVuoi sovrascriverlo su GitHub?`
+          );
+          if (!ok) {
+            this.showToast('Push annullato.', 'info');
+            return;
+          }
+        }
+
         await githubService.pushModelToGitHub(this.activeModel, (statusMsg) => {
           btn.textContent = statusMsg;
         });

@@ -154,7 +154,7 @@ export class GitHubService {
     const existingIndex = await this.getFileSha(settings, 'models/index.json');
     if (existingIndex && existingIndex.content) {
       try {
-        const decoded = atob(existingIndex.content.replace(/\s/g, ''));
+        const decoded = this.decodeBase64Utf8(existingIndex.content);
         indexObj = JSON.parse(decoded);
       } catch {
         // Mantiene oggetto di default
@@ -194,6 +194,136 @@ export class GitHubService {
     );
 
     return true;
+  }
+
+  /**
+   * Decodifica una stringa Base64 restituita da GitHub Contents API preservando correttamente UTF-8
+   */
+  decodeBase64Utf8(b64String = '') {
+    const clean = String(b64String || '').replace(/\s/g, '');
+    const binary = atob(clean);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+
+  /**
+   * Legge l'indice remoto models/index.json direttamente dal repository GitHub
+   */
+  async getRemoteModelsIndex(settings) {
+    const existing = await this.getFileSha(settings, 'models/index.json');
+    if (!existing || !existing.content) {
+      return { models: [] };
+    }
+    try {
+      const parsed = JSON.parse(this.decodeBase64Utf8(existing.content));
+      return {
+        ...parsed,
+        models: Array.isArray(parsed.models) ? parsed.models : []
+      };
+    } catch {
+      return { models: [] };
+    }
+  }
+
+  /**
+   * Confronta tutti i modelli locali salvati (IndexedDB) con quelli presenti su GitHub (models/index.json).
+   * Classifica ciascun modello come:
+   *  - NEW: assente su GitHub
+   *  - NEWER: presente su GitHub ma la versione locale è più recente (richiede conferma sovrascrittura)
+   *  - SAME_OR_OLDER: già allineato o meno recente rispetto al remoto
+   */
+  async compareLocalModelsWithRemote(localModels = [], onProgress = () => {}) {
+    const settings = storageService.getSettings();
+    this.validateConfig(settings);
+
+    onProgress(`Lettura models/index.json da ${settings.ghOwner}/${settings.ghRepo} (${settings.ghBranch || 'main'})...`);
+    const remoteIndex = await this.getRemoteModelsIndex(settings);
+    const remoteBySlug = new Map();
+    for (const rm of remoteIndex.models) {
+      if (rm && rm.slug) remoteBySlug.set(rm.slug, rm);
+    }
+
+    const comparisons = [];
+    for (const lm of localModels) {
+      const slug = lm.slug;
+      const remoteEntry = remoteBySlug.get(slug) || null;
+      const localDateStr = lm.updatedAt || lm.meta?.updatedAt || lm.createdAt || null;
+      const remoteDateStr = remoteEntry?.updatedAt || null;
+      const localMs = localDateStr ? Date.parse(localDateStr) || 0 : 0;
+      const remoteMs = remoteDateStr ? Date.parse(remoteDateStr) || 0 : 0;
+
+      let status = 'NEW';
+      let reason = 'Nuovo modello (assente su GitHub)';
+
+      if (remoteEntry) {
+        if (localMs > remoteMs + 1000 || !remoteMs) {
+          status = 'NEWER';
+          reason = remoteDateStr
+            ? `Locale più recente del remoto (${new Date(remoteDateStr).toLocaleString('it-IT')}) — sovrascrittura`
+            : 'Modificato localmente — sovrascrittura su GitHub';
+        } else {
+          status = 'SAME_OR_OLDER';
+          reason = 'Già allineato o meno recente rispetto a GitHub';
+        }
+      }
+
+      comparisons.push({
+        slug,
+        name: lm.name || lm.meta?.name || slug,
+        category: lm.category || lm.meta?.category || 'Custom PCB',
+        localUpdatedAt: localDateStr,
+        remoteUpdatedAt: remoteDateStr,
+        status,
+        reason,
+        selected: status === 'NEW' || status === 'NEWER'
+      });
+    }
+
+    return comparisons;
+  }
+
+  /**
+   * Verifica lo stato remoto di un singolo modello prima del push (per chiedere conferma in caso di sovrascrittura)
+   */
+  async checkSingleModelRemoteStatus(modelData) {
+    const settings = storageService.getSettings();
+    this.validateConfig(settings);
+
+    const slug = modelData.slug;
+    const remoteIndex = await this.getRemoteModelsIndex(settings);
+    const remoteEntry = remoteIndex.models.find((m) => m.slug === slug) || null;
+    const remoteMetaFile = remoteEntry ? null : await this.getFileSha(settings, `models/${slug}/meta.json`);
+
+    const exists = Boolean(remoteEntry || remoteMetaFile);
+    const remoteUpdatedAt = remoteEntry?.updatedAt || null;
+    const localUpdatedAt = modelData.meta?.updatedAt || modelData.updatedAt || null;
+    const localMs = localUpdatedAt ? Date.parse(localUpdatedAt) || 0 : Date.now();
+    const remoteMs = remoteUpdatedAt ? Date.parse(remoteUpdatedAt) || 0 : 0;
+
+    return {
+      exists,
+      remoteUpdatedAt,
+      localUpdatedAt,
+      isLocalNewer: !exists || !remoteMs || localMs > remoteMs + 1000
+    };
+  }
+
+  /**
+   * Esegue il push sequenziale di una lista di modelli completi verso GitHub
+   */
+  async pushMultipleModelsToGitHub(fullModels = [], onProgress = () => {}) {
+    const pushedSlugs = [];
+    for (let i = 0; i < fullModels.length; i++) {
+      const m = fullModels[i];
+      await this.pushModelToGitHub(m, (msg) => {
+        onProgress(`[${i + 1}/${fullModels.length}] ${m.slug}: ${msg}`);
+      });
+      pushedSlugs.push(m.slug);
+    }
+    return pushedSlugs;
   }
 
   /**

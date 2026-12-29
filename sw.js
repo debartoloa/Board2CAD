@@ -1,10 +1,10 @@
 /**
  * Board2CAD — Vanilla Service Worker (sw.js)
- * Cache Version: board2cad-v1.9.1 (Aligned with APP_VERSION & CHANGELOG.md)
+ * Cache Version: board2cad-v1.10.0 (Aligned with APP_VERSION & CHANGELOG.md)
  * Strategy: Network-First with Offline Cache Fallback for App Shell & 3D Models Library
  */
 
-const CACHE_VERSION = 'v1.9.1';
+const CACHE_VERSION = 'v1.10.0';
 const CACHE_NAME = `board2cad-${CACHE_VERSION}`;
 
 const PRECACHE_ASSETS = [
@@ -16,10 +16,10 @@ const PRECACHE_ASSETS = [
   './icon-512.png',
   './screenshot-mobile.png',
   './screenshot-desktop.png',
-  './css/variables.css?v=1.9.1',
-  './css/main.css?v=1.9.1',
-  './css/viewer.css?v=1.9.1',
-  './js/app.js?v=1.9.1',
+  './css/variables.css?v=1.10.0',
+  './css/main.css?v=1.10.0',
+  './css/viewer.css?v=1.10.0',
+  './js/app.js?v=1.10.0',
   './js/services/aiService.js',
   './js/services/storageService.js',
   './js/services/githubService.js',
@@ -33,6 +33,7 @@ const PRECACHE_ASSETS = [
   './js/components/settings.js',
   './js/components/remix.js',
   './js/components/smartPush.js',
+  './js/components/pushAllModels.js',
   './js/workers/openscad.worker.js',
   './models/index.json',
   './models/freenove-esp32-s3-2.8/meta.json',
