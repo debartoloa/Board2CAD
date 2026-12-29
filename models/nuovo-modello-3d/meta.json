@@ -1,0 +1,26 @@
+{
+  "slug": "nuovo-modello-3d",
+  "name": "Nuovo Modello 3D",
+  "category": "Accessori & Gadget",
+  "description": "Codice OpenSCAD di partenza rilevato (88 righe, PCB 68.6 × 53.4 mm). Verifica o modifica le quote estratte dallo script prima della compilazione 3D:",
+  "hardwareNotes": "Script OpenSCAD fornito dall'utente",
+  "dimensions": {
+    "length": 45.5,
+    "width": 195,
+    "height": 3.4
+  },
+  "mountingHoles": {
+    "diameter": 3.2,
+    "pitchX": 39.5,
+    "pitchY": 189
+  },
+  "tags": [
+    "OpenSCAD",
+    "Manifold",
+    "STL",
+    "3MF",
+    "Accessori"
+  ],
+  "createdAt": "2026-12-29T16:51:07.162Z",
+  "updatedAt": "2026-12-29T16:51:07.162Z"
+}
