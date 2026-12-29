@@ -1,0 +1,26 @@
+{
+  "slug": "attrezzo-capelli-topsy-piccolo",
+  "name": "Attrezzo capelli TOPSY piccolo",
+  "category": "Accessori & Gadget",
+  "description": "Codice OpenSCAD di partenza rilevato (88 righe, PCB 68.6 × 53.4 mm). Verifica o modifica le quote estratte dallo script prima della compilazione 3D:",
+  "hardwareNotes": "Script OpenSCAD fornito dall'utente",
+  "dimensions": {
+    "length": 27.3,
+    "width": 144,
+    "height": 2.8
+  },
+  "mountingHoles": {
+    "diameter": 3.2,
+    "pitchX": 21.3,
+    "pitchY": 138
+  },
+  "tags": [
+    "OpenSCAD",
+    "Manifold",
+    "STL",
+    "3MF",
+    "Accessori"
+  ],
+  "createdAt": "2026-12-29T16:49:26.328Z",
+  "updatedAt": "2026-12-29T16:49:26.328Z"
+}
