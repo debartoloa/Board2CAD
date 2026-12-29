@@ -17,7 +17,7 @@ import { meshParserService } from './services/meshParserService.js';
 import { geometryFeatureExtractor } from './services/geometryFeatureExtractor.js';
 import { stepBrepExporter } from './services/stepBrepExporter.js';
 
-export const APP_VERSION = 'v1.12.2';
+export const APP_VERSION = 'v1.12.3';
 
 class Board2CADApp {
   constructor() {
@@ -1120,12 +1120,18 @@ class Board2CADApp {
     document.querySelectorAll('[data-nav]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const target = btn.dataset.nav;
+        if (target === 'wizard') {
+          this.wizard?.resetWizard();
+        }
         this.switchView(target);
       });
     });
 
     document.getElementById('brand-home-btn')?.addEventListener('click', () => this.switchView('gallery'));
-    document.getElementById('hero-new-board-btn')?.addEventListener('click', () => this.switchView('wizard'));
+    document.getElementById('hero-new-board-btn')?.addEventListener('click', () => {
+      this.wizard?.resetWizard();
+      this.switchView('wizard');
+    });
     document.getElementById('studio-back-gallery-btn')?.addEventListener('click', () => this.switchView('gallery'));
 
     // Apertura Modale Impostazioni

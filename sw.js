@@ -1,10 +1,10 @@
 /**
  * Board2CAD — Vanilla Service Worker (sw.js)
- * Cache Version: board2cad-v1.12.2 (Aligned with APP_VERSION & CHANGELOG.md)
+ * Cache Version: board2cad-v1.12.3 (Aligned with APP_VERSION & CHANGELOG.md)
  * Strategy: Network-First with Offline Cache Fallback for App Shell & 3D Models Library
  */
 
-const CACHE_VERSION = 'v1.12.2';
+const CACHE_VERSION = 'v1.12.3';
 const CACHE_NAME = `board2cad-${CACHE_VERSION}`;
 
 const PRECACHE_ASSETS = [
@@ -21,10 +21,10 @@ const PRECACHE_ASSETS = [
   './assets/fonts/LiberationSans-Italic.ttf',
   './assets/fonts/LiberationSans-BoldItalic.ttf',
   './assets/fonts/LiberationMono-Regular.ttf',
-  './css/variables.css?v=1.12.2',
-  './css/main.css?v=1.12.2',
-  './css/viewer.css?v=1.12.2',
-  './js/app.js?v=1.12.2',
+  './css/variables.css?v=1.12.3',
+  './css/main.css?v=1.12.3',
+  './css/viewer.css?v=1.12.3',
+  './js/app.js?v=1.12.3',
   './js/services/aiService.js',
   './js/services/storageService.js',
   './js/services/githubService.js',
